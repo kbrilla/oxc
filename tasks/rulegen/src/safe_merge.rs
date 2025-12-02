@@ -96,8 +96,24 @@ fn normalize_test_tuple(test_str: &str) -> String {
                     }
                 }
             }
-            // If it's not a tuple (e.g. string literal), wrap it in a tuple with None
-            _ => format!("({}, None)", test_str),
+            // If it's not a tuple, decide whether to wrap.
+            // - If it's a bare string literal, wrap as `("...", None)`
+            // - If it's a function call, macro invocation, identifier, etc., preserve as-is
+            other => {
+                match other {
+                    Expr::Lit(lit) => {
+                        if let syn::Lit::Str(_) = &lit.lit {
+                            // Wrap string literals
+                            format!("({}, None)", test_str)
+                        } else {
+                            // Other literal types (numbers, bools) - keep as-is
+                            test_str.to_string()
+                        }
+                    }
+                    // Preserve calls, macros, paths, blocks, etc.
+                    _ => test_str.to_string(),
+                }
+            }
         }
     } else {
         // Parsing failed, return as-is

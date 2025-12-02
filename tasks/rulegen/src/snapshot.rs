@@ -13,13 +13,19 @@ pub struct SnapshotTestCase {
     pub input_code: String,
     pub options: Option<String>, // JSON string
     pub output_code: Option<String>,
+    pub filename: Option<String>,
 }
 
 impl SnapshotTestCase {
     /// Convert snapshot test case to the format expected by existing TestCase codegen
     /// Returns (code, config, output) matching TestCase fields
-    pub fn to_test_parts(&self) -> (String, Option<String>, Option<String>) {
-        (self.input_code.clone(), self.options.clone(), self.output_code.clone())
+    pub fn to_test_parts(&self) -> (String, Option<String>, Option<String>, Option<String>) {
+        (
+            self.input_code.clone(),
+            self.options.clone(),
+            self.output_code.clone(),
+            self.filename.clone(),
+        )
     }
 
     /// Check if this is an invalid test (fail case) or valid test (pass case)
@@ -114,9 +120,31 @@ pub fn parse_snapshot_file(content: &str) -> Vec<SnapshotTestCase> {
         let section_content = &content[header_end..next_header_start];
 
         // Extract Input section
-        let input_code = extract_section(section_content, "Input")
-            .map(|s| clean_snapshot_code(&s))
-            .unwrap_or_default();
+        let raw_input_section = extract_section(section_content, "Input").unwrap_or_default();
+        let input_code = clean_snapshot_code(&raw_input_section);
+
+        // Extract filename from Input header or comment.
+        // Priorities:
+        // 1) If header line contains a single-quoted filename (e.g. `> Input 'src/foo.js'`), use it.
+        // 2) If input code contains a comment like /* Filename: foo.js */ or /* Filename foo.js */, use it.
+        let filename = {
+            use lazy_regex::Regex;
+            // 1) Try header line pattern in section_content
+            let header_re = Regex::new(r"(?m)>\s*Input\s*'([^']+)'").ok();
+            if let Some(re) = header_re {
+                if let Some(cap) = re.captures(section_content) {
+                    Some(cap.get(1).unwrap().as_str().trim().to_string())
+                } else {
+                    // 2) Try comment pattern inside input code - allow optional colon after Filename
+                    let comment_re = Regex::new(r"/\*\s*Filename:?\s*(.+?)\s*\*/").ok();
+                    comment_re.and_then(|r| r.captures(&input_code)).and_then(|cap| Some(cap.get(1).unwrap().as_str().trim().to_string()))
+                }
+            } else {
+                // Fallback to comment pattern
+                let comment_re = Regex::new(r"/\*\s*Filename:?\s*(.+?)\s*\*/").ok();
+                comment_re.and_then(|r| r.captures(&input_code)).and_then(|cap| Some(cap.get(1).unwrap().as_str().trim().to_string()))
+            }
+        };
 
         // Extract Options section (optional)
         let options = extract_section(section_content, "Options").map(|s| clean_snapshot_code(&s));
@@ -132,6 +160,7 @@ pub fn parse_snapshot_file(content: &str) -> Vec<SnapshotTestCase> {
             input_code,
             options,
             output_code,
+            filename,
         });
     }
 
@@ -144,7 +173,8 @@ fn extract_section(content: &str, section_name: &str) -> Option<String> {
 
     // Match "> SectionName\n    content" - match content until next section marker
     // Using DOTALL mode with (?s) to match newlines with .
-    let pattern = format!(r"(?s)>\s*{}\s*\n\s*(.+?)(?:\n>|\n##|\z)", section_name);
+    // Allow optional trailing text on the same header line (e.g. `> Input 'src/foo.js'`)
+    let pattern = format!(r"(?s)>\s*{}\b[^\n]*\n\s*(.+?)(?:\n>|\n##|\z)", section_name);
     let re = Regex::new(&pattern).ok()?;
 
     re.captures(content).and_then(|cap| cap.get(1)).map(|m| m.as_str().to_string())

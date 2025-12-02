@@ -661,7 +661,7 @@ fn test() {
         ),
         (
             "function outer () { const inner = () => {} }",
-            Some(serde_json:: json ! ([{ "checkArrowFunctions" : false }])),
+            Some(serde_json :: json ! ([{ "checkArrowFunctions" : false }])),
         ),
         (
             "

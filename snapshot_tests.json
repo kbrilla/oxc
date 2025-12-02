@@ -2,225 +2,49 @@
   {
     "test_number": 1,
     "test_type": "invalid",
-    "code_summary": "if (foo === 1) {} else if (foo === 2) {} else if (foo === 3) {}",
-    "input_code": "if (foo === 1) {}\nelse if (foo === 2) {}\nelse if (foo === 3) {}",
+    "code_summary": "foo(); foo(); foo(); foo(); foo(); foo(); foo(); foo(); foo(); foo();",
+    "input_code": "",
     "options": null,
-    "output_code": "switch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\n// No default\n}"
+    "output_code": null
   },
   {
     "test_number": 2,
     "test_type": "invalid",
-    "code_summary": "if (foo === 1) {} else if (foo === 2) {} else if (foo === 3) {} else { // default }",
-    "input_code": "if (foo === 1) {}\nelse if (foo === 2) {}\nelse if (foo === 3) {}\nelse {\n// default\n}",
+    "code_summary": "/* Filename foo.JS */",
+    "input_code": "",
     "options": null,
-    "output_code": "switch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\ndefault: {\n// default\n}\n}"
+    "output_code": null
   },
   {
     "test_number": 3,
     "test_type": "invalid",
-    "code_summary": "if (foo === 1) (notBlock()) else if (foo === 2) (notBlock()) else if (foo === 3) (notBlock()) else (notBlock())",
-    "input_code": "if (foo === 1) (notBlock())\nelse if (foo === 2) (notBlock())\nelse if (foo === 3) (notBlock())\nelse (notBlock())",
+    "code_summary": "/* Filename foo.Js */",
+    "input_code": "",
     "options": null,
-    "output_code": "switch (foo) {\ncase 1: {\n(notBlock())\nbreak;\n}\ncase 2: {\n(notBlock())\nbreak;\n}\ncase 3: {\n(notBlock())\nbreak;\n}\ndefault: (notBlock())\n}"
+    "output_code": null
   },
   {
     "test_number": 4,
     "test_type": "invalid",
-    "code_summary": "if (bar = 1) {} else if (foo === 1) {} else if (foo === 2) {} else if (foo === 3) {}",
-    "input_code": "if (bar = 1) {}\nelse if (foo === 1) {}\nelse if (foo === 2) {}\nelse if (foo === 3) {}",
+    "code_summary": "/* Filename foo.jS */",
+    "input_code": "",
     "options": null,
-    "output_code": "if (bar = 1) {}\nelse switch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\n// No default\n}"
+    "output_code": null
   },
   {
     "test_number": 5,
     "test_type": "invalid",
-    "code_summary": "if (foo === 1) {} else if (foo === 2) {} else if (foo === 3) {} else if (bar === 3) {}",
-    "input_code": "if (foo === 1) {}\nelse if (foo === 2) {}\nelse if (foo === 3) {}\nelse if (bar === 3) {}",
+    "code_summary": "/* Filename index.JS */",
+    "input_code": "",
     "options": null,
-    "output_code": "switch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\ndefault: if (bar === 3) {}\n}"
+    "output_code": null
   },
   {
     "test_number": 6,
     "test_type": "invalid",
-    "code_summary": "if (foo === 0) { if (foo === 1) {} else if (foo === 2) {} else if (foo === 3) {} }",
-    "input_code": "if (foo === 0) {\nif (foo === 1) {}\nelse if (foo === 2) {}\nelse if (foo === 3) {}\n}",
-    "options": null,
-    "output_code": "if (foo === 0) {\nswitch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\n// No default\n}\n}"
-  },
-  {
-    "test_number": 7,
-    "test_type": "invalid",
-    "code_summary": "if (1 === foo) {} else if (foo === 2) {} else if (3 === foo) {}",
-    "input_code": "if (1 === foo) {}\nelse if (foo === 2) {}\nelse if (3 === foo) {}",
-    "options": null,
-    "output_code": "switch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\n// No default\n}"
-  },
-  {
-    "test_number": 8,
-    "test_type": "invalid",
-    "code_summary": "if (true === foo) {} else if (bar.bar === true) {} else if (true === baz()) {}",
-    "input_code": "if (true === foo) {}\nelse if (bar.bar === true) {}\nelse if (true === baz()) {}",
-    "options": null,
-    "output_code": "switch (true) {\ncase foo: {\nbreak;\n}\ncase bar.bar: {\nbreak;\n}\ncase baz(): {\nbreak;\n}\n// No default\n}"
-  },
-  {
-    "test_number": 9,
-    "test_type": "invalid",
-    "code_summary": "if (foo === ((0, 1))) {} else if (foo === (bar + 2)) {} else if (foo === (baz = 2)) {}",
-    "input_code": "if (foo === ((0, 1))) {}\nelse if (foo === (bar + 2)) {}\nelse if (foo === (baz = 2)) {}",
-    "options": null,
-    "output_code": "switch (foo) {\ncase 0, 1: {\nbreak;\n}\ncase bar + 2: {\nbreak;\n}\ncase baz = 2: {\nbreak;\n}\n// No default\n}"
-  },
-  {
-    "test_number": 10,
-    "test_type": "invalid",
-    "code_summary": "// Should use \"foo\" as discriminant if (foo === bar) {} else if (foo === bar) {} else if (foo === bar) {} // Should use \"bar\" as discriminant if (bar === foo) {} else if (bar === foo) {} else if (foo === bar) {}",
-    "input_code": "// Should use \"foo\" as discriminant\nif (foo === bar) {}\nelse if (foo === bar) {}\nelse if (foo === bar) {}\n\n// Should use \"bar\" as discriminant\nif (bar === foo) {}\nelse if (bar === foo) {}\nelse if (foo === bar) {}",
-    "options": null,
-    "output_code": "// Should use \"foo\" as discriminant\nswitch (foo) {\ncase bar: {\nbreak;\n}\ncase bar: {\nbreak;\n}\ncase bar: {\nbreak;\n}\n// No default\n}\n\n// Should use \"bar\" as discriminant\nswitch (bar) {\ncase foo: {\nbreak;\n}\ncase foo: {\nbreak;\n}\ncase foo: {\nbreak;\n}\n// No default\n}"
-  },
-  {
-    "test_number": 11,
-    "test_type": "invalid",
-    "code_summary": "if (foo === 1) {} else if (foo === 2) {} else if (foo === 3) {} else if (foo === 4) {} else if (foo === 5) {} else if (foo === 6) {} else if (foo === 7) {} else if (foo === 8) {} else if (foo === 9) {} else if (foo === 10) {} else if (foo === 11) {} else if (foo === 12) {} else if (foo === 13) {} else if (foo === 14) {} else if (foo === 15) {} else if (foo === 16) {} else if (foo === 17) {} else if (foo === 18) {} else if (foo === 19) {} else if (foo === 20) {} else if (foo === 21) {} else if (foo === 22) {} else if (foo === 23) {} else if (foo === 24) {} else if (foo === 25) {} else if (foo === 26) {} else if (foo === 27) {} else if (foo === 28) {} else if (foo === 29) {} else if (foo === 30) {} else if (foo === 31) {} else if (foo === 32) {} else if (foo === 33) {} else if (foo === 34) {} else if (foo === 35) {} else if (foo === 36) {} else if (foo === 37) {} else if (foo === 38) {} else if (foo === 39) {} else if (foo === 40) {} else if (foo === 41) {} else if (foo === 42) {} else if (foo === 43) {} else if (foo === 44) {} else if (foo === 45) {} else if (foo === 46) {} else if (foo === 47) {} else if (foo === 48) {} else if (foo === 49) {} else if (foo === 50) {} else {}",
-    "input_code": "if (foo === 1) {}\nelse if (foo === 2) {}\nelse if (foo === 3) {}\nelse if (foo === 4) {}\nelse if (foo === 5) {}\nelse if (foo === 6) {}\nelse if (foo === 7) {}\nelse if (foo === 8) {}\nelse if (foo === 9) {}\nelse if (foo === 10) {}\nelse if (foo === 11) {}\nelse if (foo === 12) {}\nelse if (foo === 13) {}\nelse if (foo === 14) {}\nelse if (foo === 15) {}\nelse if (foo === 16) {}\nelse if (foo === 17) {}\nelse if (foo === 18) {}\nelse if (foo === 19) {}\nelse if (foo === 20) {}\nelse if (foo === 21) {}\nelse if (foo === 22) {}\nelse if (foo === 23) {}\nelse if (foo === 24) {}\nelse if (foo === 25) {}\nelse if (foo === 26) {}\nelse if (foo === 27) {}\nelse if (foo === 28) {}\nelse if (foo === 29) {}\nelse if (foo === 30) {}\nelse if (foo === 31) {}\nelse if (foo === 32) {}\nelse if (foo === 33) {}\nelse if (foo === 34) {}\nelse if (foo === 35) {}\nelse if (foo === 36) {}\nelse if (foo === 37) {}\nelse if (foo === 38) {}\nelse if (foo === 39) {}\nelse if (foo === 40) {}\nelse if (foo === 41) {}\nelse if (foo === 42) {}\nelse if (foo === 43) {}\nelse if (foo === 44) {}\nelse if (foo === 45) {}\nelse if (foo === 46) {}\nelse if (foo === 47) {}\nelse if (foo === 48) {}\nelse if (foo === 49) {}\nelse if (foo === 50) {}\nelse {}",
-    "options": null,
-    "output_code": "switch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\ncase 4: {\nbreak;\n}\ncase 5: {\nbreak;\n}\ncase 6: {\nbreak;\n}\ncase 7: {\nbreak;\n}\ncase 8: {\nbreak;\n}\ncase 9: {\nbreak;\n}\ncase 10: {\nbreak;\n}\ncase 11: {\nbreak;\n}\ncase 12: {\nbreak;\n}\ncase 13: {\nbreak;\n}\ncase 14: {\nbreak;\n}\ncase 15: {\nbreak;\n}\ncase 16: {\nbreak;\n}\ncase 17: {\nbreak;\n}\ncase 18: {\nbreak;\n}\ncase 19: {\nbreak;\n}\ncase 20: {\nbreak;\n}\ncase 21: {\nbreak;\n}\ncase 22: {\nbreak;\n}\ncase 23: {\nbreak;\n}\ncase 24: {\nbreak;\n}\ncase 25: {\nbreak;\n}\ncase 26: {\nbreak;\n}\ncase 27: {\nbreak;\n}\ncase 28: {\nbreak;\n}\ncase 29: {\nbreak;\n}\ncase 30: {\nbreak;\n}\ncase 31: {\nbreak;\n}\ncase 32: {\nbreak;\n}\ncase 33: {\nbreak;\n}\ncase 34: {\nbreak;\n}\ncase 35: {\nbreak;\n}\ncase 36: {\nbreak;\n}\ncase 37: {\nbreak;\n}\ncase 38: {\nbreak;\n}\ncase 39: {\nbreak;\n}\ncase 40: {\nbreak;\n}\ncase 41: {\nbreak;\n}\ncase 42: {\nbreak;\n}\ncase 43: {\nbreak;\n}\ncase 44: {\nbreak;\n}\ncase 45: {\nbreak;\n}\ncase 46: {\nbreak;\n}\ncase 47: {\nbreak;\n}\ncase 48: {\nbreak;\n}\ncase 49: {\nbreak;\n}\ncase 50: {\nbreak;\n}\ndefault: {}\n}"
-  },
-  {
-    "test_number": 12,
-    "test_type": "invalid",
-    "code_summary": "if (foo === 1) {} else if ((foo === 2 || foo === 3) || (foo === 4)) {} else if (foo === 5) {}",
-    "input_code": "if (foo === 1) {}\nelse if ((foo === 2 || foo === 3) || (foo === 4)) {}\nelse if (foo === 5) {}",
-    "options": null,
-    "output_code": "switch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: \ncase 3: \ncase 4: {\nbreak;\n}\ncase 5: {\nbreak;\n}\n// No default\n}"
-  },
-  {
-    "test_number": 13,
-    "test_type": "invalid",
-    "code_summary": "function foo() { for (const a of b) { if (foo === 1) { return 1; } else if (foo === 2) { throw new Error(); } else if (foo === 3) { alert(foo); } else { console.log('wow'); } } }",
-    "input_code": "function foo() {\nfor (const a of b) {\nif (foo === 1) {\nreturn 1;\n} else if (foo === 2) {\nthrow new Error();\n} else if (foo === 3) {\nalert(foo);\n} else {\nconsole.log('wow');\n}\n}\n}",
-    "options": null,
-    "output_code": "function foo() {\nfor (const a of b) {\nswitch (foo) {\ncase 1: {\nreturn 1;\n}\ncase 2: {\nthrow new Error();\n}\ncase 3: {\nalert(foo);\n\nbreak;\n}\ndefault: {\nconsole.log('wow');\n}\n}\n}\n}"
-  },
-  {
-    "test_number": 14,
-    "test_type": "invalid",
-    "code_summary": "function foo() { return bar.map(foo => { if (foo === 1) return foo; else if (foo === 2) throw new Error(); else if (foo === 3) foo++ else console.log('wow'); }) }",
-    "input_code": "function foo() {\nreturn bar.map(foo => {\nif (foo === 1) return foo;\nelse if (foo === 2) throw new Error();\nelse if (foo === 3) foo++\nelse console.log('wow');\n})\n}",
-    "options": null,
-    "output_code": "function foo() {\nreturn bar.map(foo => {\nswitch (foo) {\ncase 1: return foo;\ncase 2: throw new Error();\ncase 3: {\nfoo++\nbreak;\n}\ndefault: console.log('wow');\n}\n})\n}"
-  },
-  {
-    "test_number": 15,
-    "test_type": "invalid",
-    "code_summary": "if (one) {} else if (foo === 1) {} else if (foo === 2) {} else if (foo === 3) {} else if (two) {} else if (bar === 1) {} else if (bar === 2) {} else if (bar === 3) {} else if (foo === 1) {} else if (foo === 2) {} else if (foo === 3) {}",
-    "input_code": "if (one) {}\nelse if (foo === 1) {}\nelse if (foo === 2) {}\nelse if (foo === 3) {}\nelse if (two) {}\nelse if (bar === 1) {}\nelse if (bar === 2) {}\nelse if (bar === 3) {}\nelse if (foo === 1) {}\nelse if (foo === 2) {}\nelse if (foo === 3) {}",
-    "options": null,
-    "output_code": "if (one) {}\nelse switch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\ndefault: if (two) {}\nelse switch (bar) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\ndefault: switch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\n// No default\n}\n}\n}"
-  },
-  {
-    "test_number": 16,
-    "test_type": "invalid",
-    "code_summary": "if (foo.baz === 1) {} else if (foo['baz'] === 2) {} else if (foo[\"ba\" + 'z'] === 3) {}",
-    "input_code": "if (foo.baz === 1) {}\nelse if (foo['baz'] === 2) {}\nelse if (foo[\"ba\" + 'z'] === 3) {}",
-    "options": null,
-    "output_code": "switch (foo.baz) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\n// No default\n}"
-  },
-  {
-    "test_number": 17,
-    "test_type": "invalid",
-    "code_summary": "while (bar) { if (foo === 1) { for (const foo of bar) { break; } } else if (foo === 2) { } else if (foo === 3) { } }",
-    "input_code": "while (bar) {\nif (foo === 1) {\nfor (const foo of bar) {\nbreak;\n}\n} else if (foo === 2) {\n} else if (foo === 3) {\n}\n}",
-    "options": null,
-    "output_code": "while (bar) {\nswitch (foo) {\ncase 1: {\nfor (const foo of bar) {\nbreak;\n}\n\nbreak;\n}\ncase 2: {\n\nbreak;\n}\ncase 3: {\n\nbreak;\n}\n// No default\n}\n}"
-  },
-  {
-    "test_number": 18,
-    "test_type": "invalid",
-    "code_summary": "while (bar) { if (foo === 1) { break; } else if (foo === 2) { } else if (foo === 3) { } }",
-    "input_code": "while (bar) {\nif (foo === 1) {\nbreak;\n} else if (foo === 2) {\n} else if (foo === 3) {\n}\n}",
+    "code_summary": "/* Filename foo..JS */",
+    "input_code": "",
     "options": null,
     "output_code": null
-  },
-  {
-    "test_number": 19,
-    "test_type": "invalid",
-    "code_summary": "while (bar) { if (foo === 1) { } else if (foo === 2) { break; } else if (foo === 3) { } }",
-    "input_code": "while (bar) {\nif (foo === 1) {\n} else if (foo === 2) {\nbreak;\n} else if (foo === 3) {\n}\n}",
-    "options": null,
-    "output_code": null
-  },
-  {
-    "test_number": 20,
-    "test_type": "invalid",
-    "code_summary": "while (bar) { if (foo === 1) { } else if (foo === 2) { } else if (foo === 3) { if (a) { if (b) { if (c) { break; } } } } }",
-    "input_code": "while (bar) {\nif (foo === 1) {\n} else if (foo === 2) {\n} else if (foo === 3) {\nif (a) {\nif (b) {\nif (c) {\nbreak;\n}\n}\n}\n}\n}",
-    "options": null,
-    "output_code": null
-  },
-  {
-    "test_number": 21,
-    "test_type": "invalid",
-    "code_summary": "switch (bar) { case 'bar': if (foo === 1) { } else if (foo === 2) { } else if (foo === 3) { break; } }",
-    "input_code": "switch (bar) {\ncase 'bar':\nif (foo === 1) {\n} else if (foo === 2) {\n} else if (foo === 3) {\nbreak;\n}\n}",
-    "options": null,
-    "output_code": null
-  },
-  {
-    "test_number": 22,
-    "test_type": "invalid",
-    "code_summary": "function unicorn() { if (foo === 1) return 1; else if (foo === 2) throw new Error(\"\"); else if (foo === 3) process.exit(1); else if (foo === 4) {} else if (foo === 5) ; else if (foo === 6) { return 6; // Already unreachable call(); } else if (foo === 7) { return 7; // EmptyStatement after return ;;;;;; } else if (foo === 8) { return 8; // FunctionDeclaration after return function afterReturn() {} } else if (foo === 9) { return 9; // FunctionExpression after return const afterReturn = function afterReturn() {return 9} } else if (foo === 10) { {{{ return 10; };};}; } else if (foo === 11) { return 11; {{{ ;;; function afterReturn() {} ;;; function afterReturn2() {} ;;; }}} } else if (foo === 12) { return twelve; var twelve = 12; } else return 'default'; }",
-    "input_code": "function unicorn() {\nif (foo === 1) return 1;\nelse if (foo === 2) throw new Error(\"\");\nelse if (foo === 3) process.exit(1);\nelse if (foo === 4) {}\nelse if (foo === 5) ;\nelse if (foo === 6) {\nreturn 6;\n// Already unreachable\ncall();\n}\nelse if (foo === 7) {\nreturn 7;\n// EmptyStatement after return\n;;;;;;\n}\nelse if (foo === 8) {\nreturn 8;\n// FunctionDeclaration after return\nfunction afterReturn() {}\n}\nelse if (foo === 9) {\nreturn 9;\n// FunctionExpression after return\nconst afterReturn = function afterReturn() {return 9}\n}\nelse if (foo === 10) {\n{{{\nreturn 10;\n};};};\n}\nelse if (foo === 11) {\nreturn 11;\n\n{{{\n;;;\nfunction afterReturn() {}\n;;;\nfunction afterReturn2() {}\n;;;\n}}}\n}\nelse if (foo === 12) {\nreturn twelve;\nvar twelve = 12;\n}\nelse return 'default';\n}",
-    "options": null,
-    "output_code": "function unicorn() {\nswitch (foo) {\ncase 1: return 1;\ncase 2: throw new Error(\"\");\ncase 3: {\nprocess.exit(1);\nbreak;\n}\ncase 4: {\nbreak;\n}\ncase 5: {\n;\nbreak;\n}\ncase 6: {\nreturn 6;\n// Already unreachable\ncall();\n\nbreak;\n}\ncase 7: {\nreturn 7;\n// EmptyStatement after return\n;;;;;;\n}\ncase 8: {\nreturn 8;\n// FunctionDeclaration after return\nfunction afterReturn() {}\n}\ncase 9: {\nreturn 9;\n// FunctionExpression after return\nconst afterReturn = function afterReturn() {return 9}\n\nbreak;\n}\ncase 10: {\n{{{\nreturn 10;\n};};};\n}\ncase 11: {\nreturn 11;\n\n{{{\n;;;\nfunction afterReturn() {}\n;;;\nfunction afterReturn2() {}\n;;;\n}}}\n}\ncase 12: {\nreturn twelve;\nvar twelve = 12;\n\nbreak;\n}\ndefault: return 'default';\n}\n}"
-  },
-  {
-    "test_number": 23,
-    "test_type": "invalid",
-    "code_summary": "function unicorn() { if (foo === 1) { if (true) { throw error; } else { return false; } } else if (foo === 2) { if (true) { throw error; } // no else, need break } else if (foo === 3) { if (a) { return a; } else if (b) { return b; } else if (c) { return c; } else if (d) { if (dd) { return dd; } else { return dd; } } else { return f; } } else if (foo === 4) { if (a) { return a; } else if (b) { return b; } else if (c) { return c; } else if (d) { return e; } // here // missing else deep inside, need break } else if (foo === 5) { if (a) { return a; } else if (b) { return b; } else if (c) { return c; } else if (d) { if (dd) { return dd; } else if (de) { return de; } // here } else { return f; } // missing else deep inside, need break } else if (foo === 6) { if (a) { return a; } else if (b) { return b; } else if (c) { // here } else if (d) { return e; } else { return f; } // missing one return, need break } else if (foo === 7) { if (a) return a; else if (b) { return b;;;;; } else if (c) { return c; function x() {} } else if (d) { return e; } else { return f; } } }",
-    "input_code": "function unicorn() {\nif (foo === 1) {\nif (true) {\nthrow error;\n} else {\nreturn false;\n}\n}\nelse if (foo === 2) {\nif (true) {\nthrow error;\n}\n// no else, need break\n}\nelse if (foo === 3) {\nif (a) {\nreturn a;\n} else if (b) {\nreturn b;\n} else if (c) {\nreturn c;\n} else if (d) {\nif (dd) {\nreturn dd;\n} else {\nreturn dd;\n}\n} else {\nreturn f;\n}\n}\nelse if (foo === 4) {\nif (a) {\nreturn a;\n} else if (b) {\nreturn b;\n} else if (c) {\nreturn c;\n} else if (d) {\nreturn e;\n} // here\n// missing else deep inside, need break\n}\nelse if (foo === 5) {\nif (a) {\nreturn a;\n} else if (b) {\nreturn b;\n} else if (c) {\nreturn c;\n} else if (d) {\nif (dd) {\nreturn dd;\n} else if (de) {\nreturn de;\n} // here\n} else {\nreturn f;\n}\n// missing else deep inside, need break\n}\nelse if (foo === 6) {\nif (a) {\nreturn a;\n} else if (b) {\nreturn b;\n} else if (c) {\n// here\n} else if (d) {\nreturn e;\n} else {\nreturn f;\n}\n// missing one return, need break\n}\nelse if (foo === 7) {\nif (a) return a;\nelse if (b) {\nreturn b;;;;;\n} else if (c) {\nreturn c;\nfunction x() {}\n} else if (d) {\nreturn e;\n} else {\nreturn f;\n}\n}\n}",
-    "options": null,
-    "output_code": "function unicorn() {\nswitch (foo) {\ncase 1: {\nif (true) {\nthrow error;\n} else {\nreturn false;\n}\n}\ncase 2: {\nif (true) {\nthrow error;\n}\n// no else, need break\n\nbreak;\n}\ncase 3: {\nif (a) {\nreturn a;\n} else if (b) {\nreturn b;\n} else if (c) {\nreturn c;\n} else if (d) {\nif (dd) {\nreturn dd;\n} else {\nreturn dd;\n}\n} else {\nreturn f;\n}\n}\ncase 4: {\nif (a) {\nreturn a;\n} else if (b) {\nreturn b;\n} else if (c) {\nreturn c;\n} else if (d) {\nreturn e;\n} // here\n// missing else deep inside, need break\n\nbreak;\n}\ncase 5: {\nif (a) {\nreturn a;\n} else if (b) {\nreturn b;\n} else if (c) {\nreturn c;\n} else if (d) {\nif (dd) {\nreturn dd;\n} else if (de) {\nreturn de;\n} // here\n} else {\nreturn f;\n}\n// missing else deep inside, need break\n\nbreak;\n}\ncase 6: {\nif (a) {\nreturn a;\n} else if (b) {\nreturn b;\n} else if (c) {\n// here\n} else if (d) {\nreturn e;\n} else {\nreturn f;\n}\n// missing one return, need break\n\nbreak;\n}\ncase 7: {\nif (a) return a;\nelse if (b) {\nreturn b;;;;;\n} else if (c) {\nreturn c;\nfunction x() {}\n} else if (d) {\nreturn e;\n} else {\nreturn f;\n}\n}\n// No default\n}\n}"
-  },
-  {
-    "test_number": 1,
-    "test_type": "invalid",
-    "code_summary": "if (foo === 1) {} else if (foo === 2) {}",
-    "input_code": "if (foo === 1) {}\nelse if (foo === 2) {}",
-    "options": "[\n{\n\"minimumCases\": 2\n}\n]",
-    "output_code": "switch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\n// No default\n}"
-  },
-  {
-    "test_number": 2,
-    "test_type": "invalid",
-    "code_summary": "if (foo === 1) {} else if (foo === 2) {} else {}",
-    "input_code": "if (foo === 1) {}\nelse if (foo === 2) {}\nelse {}",
-    "options": "[\n{\n\"minimumCases\": 2\n}\n]",
-    "output_code": "switch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ndefault: {}\n}"
-  },
-  {
-    "test_number": 3,
-    "test_type": "invalid",
-    "code_summary": "function foo() { if (foo === 1) {} else if (foo === 2) {} else if (foo === 3) {} }",
-    "input_code": "function foo() {\nif (foo === 1) {}\nelse if (foo === 2) {}\nelse if (foo === 3) {}\n}",
-    "options": "[\n{\n\"emptyDefaultCase\": \"no-default-comment\"\n}\n]",
-    "output_code": "function foo() {\nswitch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\n// No default\n}\n}"
-  },
-  {
-    "test_number": 4,
-    "test_type": "invalid",
-    "code_summary": "function foo() { if (foo === 1) {} else if (foo === 2) {} else if (foo === 3) {} }",
-    "input_code": "function foo() {\nif (foo === 1) {}\nelse if (foo === 2) {}\nelse if (foo === 3) {}\n}",
-    "options": "[\n{\n\"emptyDefaultCase\": \"do-nothing-comment\"\n}\n]",
-    "output_code": "function foo() {\nswitch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\ndefault:\n// Do nothing\n}\n}"
-  },
-  {
-    "test_number": 5,
-    "test_type": "invalid",
-    "code_summary": "function foo() { if (foo === 1) {} else if (foo === 2) {} else if (foo === 3) {} }",
-    "input_code": "function foo() {\nif (foo === 1) {}\nelse if (foo === 2) {}\nelse if (foo === 3) {}\n}",
-    "options": "[\n{\n\"emptyDefaultCase\": \"no-default-case\"\n}\n]",
-    "output_code": "function foo() {\nswitch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\n}\n}"
   }
 ]
