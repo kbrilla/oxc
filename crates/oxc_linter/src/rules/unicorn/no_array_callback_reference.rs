@@ -244,80 +244,96 @@ fn test() {
     use crate::tester::Tester;
 
     let pass = vec![
-        "foo.find(Boolean)",
-        "foo.map(String)",
-        "foo.map(Number)",
-        "foo.map(BigInt)",
-        "foo.map(Boolean)",
-        "foo.map(Symbol)",
-        "new foo.map(fn);",
-        "map(fn);",
-        "foo['map'](fn);",
-        "foo[map](fn);",
-        "foo.notListedMethod(fn);",
-        "foo.map();",
-        "foo.map(fn, extraArgument1, extraArgument2);",
-        "foo.map(...argumentsArray)",
-        "Promise.map(fn)",
-        "Promise.forEach(fn)",
-        "lodash.map(fn)",
-        "underscore.map(fn)",
-        "_.map(fn)",
-        "Async.map(list, fn)",
-        "async.map(list, fn)",
-        "React.Children.forEach(children, fn)",
-        "Children.forEach(children, fn)",
-        "Vue.filter(name, fn)",
-        "$(this).find(tooltip)",
-        "$.map(realArray, function(value, index) {});",
-        "$(this).filter(tooltip)",
-        "jQuery(this).find(tooltip)",
-        "jQuery.map(realArray, function(value, index) {});",
-        "jQuery(this).filter(tooltip)",
-        "foo.map(() => {})",
-        "foo.map(function() {})",
-        "foo.map(function bar() {})",
-        "foo.map(function (a) {}.bind(bar))",
-        "async function foo() {
+        ("foo.find(Boolean)", None),
+        ("foo.map(String)", None),
+        ("foo.map(Number)", None),
+        ("foo.map(BigInt)", None),
+        ("foo.map(Boolean)", None),
+        ("foo.map(Symbol)", None),
+        ("new foo.map(fn);", None),
+        ("map(fn);", None),
+        ("foo['map'](fn);", None),
+        ("foo[map](fn);", None),
+        ("foo.notListedMethod(fn);", None),
+        ("foo.map();", None),
+        ("foo.map(fn, extraArgument1, extraArgument2);", None),
+        ("foo.map(...argumentsArray)", None),
+        ("Promise.map(fn)", None),
+        ("Promise.forEach(fn)", None),
+        ("lodash.map(fn)", None),
+        ("underscore.map(fn)", None),
+        ("_.map(fn)", None),
+        ("Async.map(list, fn)", None),
+        ("async.map(list, fn)", None),
+        ("React.Children.forEach(children, fn)", None),
+        ("Children.forEach(children, fn)", None),
+        ("Vue.filter(name, fn)", None),
+        ("$(this).find(tooltip)", None),
+        ("$.map(realArray, function(value, index) {});", None),
+        ("$(this).filter(tooltip)", None),
+        ("jQuery(this).find(tooltip)", None),
+        ("jQuery.map(realArray, function(value, index) {});", None),
+        ("jQuery(this).filter(tooltip)", None),
+        ("foo.map(() => {})", None),
+        ("foo.map(function() {})", None),
+        ("foo.map(function bar() {})", None),
+        ("foo.map(function (a) {}.bind(bar))", None),
+        (
+            "async function foo() {
 				const clientId = 20
 				const client = await oidc.Client.find(clientId)
 			}",
-        "const results = collection
+            None,
+        ),
+        (
+            "const results = collection
 				.find({
-					$and: [cursorQuery, params.query]
+					: [cursorQuery, params.query]
 				}, {
 					projection: params.projection
 				})
-				.sort($sort)
+				.sort()
 				.limit(params.limit + 1)
 				.toArray()",
-        "const EventsStore = types.model('EventsStore', {
+            None,
+        ),
+        (
+            "const EventsStore = types.model('EventsStore', {
 				events: types.optional(types.map(Event), {}),
 			})",
-        "foo.map(_ ? () => {} : _ ? () => {} : () => {})",
-        "foo.reduce(_ ? () => {} : _ ? () => {} : () => {})",
-        "foo.every(_ ? Boolean : _ ? Boolean : Boolean)",
-        "foo.map(_ ? String : _ ? Number : Boolean)",
+            None,
+        ),
+        ("foo.map(_ ? () => {} : _ ? () => {} : () => {})", None),
+        ("foo.reduce(_ ? () => {} : _ ? () => {} : () => {})", None),
+        ("foo.every(_ ? Boolean : _ ? Boolean : Boolean)", None),
+        ("foo.map(_ ? String : _ ? Number : Boolean)", None),
     ];
 
     let fail = vec![
-        "bar.map(fn)",
-        "bar.reduce(fn)",
-        "foo.map(lib.fn)",
-        "foo.reduce(lib.fn)",
-        "foo.map(
+        ("bar.map(fn)", None),
+        ("bar.reduce(fn)", None),
+        ("foo.map(lib.fn)", None),
+        ("foo.reduce(lib.fn)", None),
+        (
+            "foo.map(
 				_
 					? String // This one should be ignored
 					: callback
 			);",
-        "foo.forEach(
+            None,
+        ),
+        (
+            "foo.forEach(
 				_
 					? callbackA
 					: _
 							? callbackB
 							: callbackC
 			);",
-        "async function * foo () {
+            None,
+        ),
+        (
+            "async function * foo () {
 				foo.map((0, bar));
 				foo.map(yield bar);
 				foo.map(yield* bar);
@@ -329,6 +345,23 @@ fn test() {
 				foo.map(++ bar);
 				foo.map(new Function(''));
 			}",
+            None,
+        ),
+        (
+            "async function * foo () {
+				foo.map((0, bar));
+				foo.map(yield bar);
+				foo.map(yield* bar);
+				foo.map(() => bar);
+				foo.map(bar &&= baz);
+				foo.map(bar || baz);
+				foo.map(bar + bar);
+				foo.map(+ bar);
+			10 | 	foo.map(++ bar);
+			11 | 	foo.map(new Function(''));
+			12 | }",
+            None,
+        ),
     ];
 
     Tester::new(NoArrayCallbackReference::NAME, NoArrayCallbackReference::PLUGIN, pass, fail)

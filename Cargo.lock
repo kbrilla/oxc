@@ -2934,8 +2934,12 @@ dependencies = [
  "oxc_parser",
  "oxc_span",
  "oxc_tasks_common",
+ "proc-macro2",
+ "quote",
  "rustc-hash",
  "serde",
+ "serde_json",
+ "syn",
 ]
 
 [[package]]

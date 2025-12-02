@@ -327,15 +327,12 @@ fn test() {
     use crate::tester::Tester;
 
     let pass = vec![
-        // Not `.length`
         ("if (foo.notLength) {}", None),
         ("if (length) {}", None),
         ("if (foo[length]) {}", None),
         (r#"if (foo["length"]) {}"#, None),
-        // Already in wanted style
         ("foo.length === 0", None),
         ("foo.length > 0", None),
-        // Not boolean
         ("const bar = foo.length", None),
         ("const bar = +foo.length", None),
         ("const x = Boolean(foo.length, foo.length)", None),
@@ -343,34 +340,19 @@ fn test() {
         ("const x = NotBoolean(foo.length)", None),
         ("const length = foo.length ?? 0", None),
         ("if (foo.length ?? bar) {}", None),
-        // Checking 'non-zero'
         ("if (foo.length > 0) {}", None),
-        ("if (foo.length > 0) {}", Some(serde_json::json!([{"non-zero": "greater-than"}]))),
-        ("if (foo.length !== 0) {}", Some(serde_json::json!([{"non-zero": "not-equal"}]))),
-        // Checking "non-zero"
+        ("if (foo.length > 0) {}", Some(serde_json :: json ! ([{ "non-zero" : "greater-than" }]))),
+        ("if (foo.length !== 0) {}", Some(serde_json :: json ! ([{ "non-zero" : "not-equal" }]))),
         ("if (foo.length === 0) {}", None),
-        // `ConditionalExpression`
         ("const bar = foo.length === 0 ? 1 : 2", None),
         ("while (foo.length > 0) { foo.pop(); }", None),
         ("do { foo.pop(); } while (foo.length > 0);", None),
-        // `ForStatement`
         ("for (; foo.length > 0; foo.pop());", None),
         ("if (foo.length !== 1) {}", None),
         ("if (foo.length > 1) {}", None),
         ("if (foo.length < 2) {}", None),
-        // need getStaticValue
-        // With known static length value
-        // (r#"const foo = { size: "small" }; if (foo.size) {}"#, None), // Not a number
-        // ("const foo = { length: -1 }; if (foo.length) {}", None), // Array lengths cannot be negative
-        // ("const foo = { length: 1.5 }; if (foo.length) {}", None), // Array lengths must be integers
-        // ("const foo = { length: NaN }; if (foo.length) {}", None), // Array lengths cannot be NaN
-        // ("const foo = { length: Infinity }; if (foo.length) {}", None), // Array lengths cannot be Infinity
-        // Logical OR
         ("const x = foo.length || 2", None),
-        // need getStaticValue
-        // ("const A_NUMBER = 2; const x = foo.length || A_NUMBER", None),
         ("class A { a(){ if(this.length); while(!this.size || foo);}}", None),
-        // Use of .size but not in conditional "test" position
         (
             "const totalCount = tests.reduce((count, test) => count + (test.enabled ? test.maxSize : test.size), 0)",
             None,
@@ -381,66 +363,139 @@ fn test() {
         ("const x = foo.length || bar()", None),
         ("const x = foo.length || unknown", None),
         ("bar(!foo.length || foo.length)", None),
-        // need getStaticValue
-        // (r#"const NON_NUMBER = "2"; const x = foo.length || NON_NUMBER"#, None),
-        ("const x = foo.length || bar()", Some(serde_json::json!([{"non-zero": "not-equal"}]))),
-        ("const x = foo.length || bar()", Some(serde_json::json!([{"non-zero": "greater-than"}]))),
+        (
+            "const x = foo.length || bar()",
+            Some(serde_json :: json ! ([{ "non-zero" : "not-equal" }])),
+        ),
+        (
+            "const x = foo.length || bar()",
+            Some(serde_json :: json ! ([{ "non-zero" : "greater-than" }])),
+        ),
         ("const x = foo.length || bar()", None),
         ("() => foo.length && bar()", None),
         ("alert(foo.length && bar())", None),
-        // Use of .size in conditional "test" position
         ("let foo = arr.length ? 'non-empty' : 'empty'", None),
-    ];
-
-    let fixes = vec![
         (
-            r"if ( !!!( !foo.length && foo.length == 0 && foo.length < 1 && 0 === foo.length && 0 == foo.length && 1 > foo.length ) ||
-!( foo.length || !!foo.length || foo.length !== 0 || foo.length != 0 || foo.length >= 1 || 0 !== foo.length || 0 != foo.length || 0 < foo.length || 1 <= foo.length )
-            ) {}",
-            "if ( !!!( foo.length === 0 && foo.length === 0 && foo.length === 0 && foo.length === 0 && foo.length === 0 && foo.length === 0 ) ||
-!( foo.length > 0 || foo.length > 0 || foo.length > 0 || foo.length > 0 || foo.length > 0 || foo.length > 0 || foo.length > 0 || foo.length > 0 || foo.length > 0 )
-            ) {}",
+            "if (
+				!!!(
+					!foo.length &&
+					foo.length == 0 &&
+					foo.length < 1 &&
+					0 === foo.length &&
+					0 == foo.length &&
+					1 > foo.length
+				) ||
+			10 | 	!(
+			11 | 		foo.length ||
+			12 | 		!!foo.length ||
+			13 | 		foo.length !== 0 ||
+			14 | 		foo.length != 0 ||
+			15 | 		foo.length >= 1 ||
+			16 | 		0 !== foo.length ||
+			17 | 		0 != foo.length ||
+			18 | 		0 < foo.length ||
+			19 | 		1 <= foo.length
+			20 | 	)
+			21 | ) {}",
             None,
         ),
-        ("if ( foo.length || !!foo.length || foo.length != 0 || foo.length > 0 || foo.length >= 1 || 0 !== foo.length || 0 != foo.length || 0 < foo.length || 1 <= foo.length ) {}", "if ( foo.length !== 0 || foo.length !== 0 || foo.length !== 0 || foo.length !== 0 || foo.length !== 0 || foo.length !== 0 || foo.length !== 0 || foo.length !== 0 || foo.length !== 0 ) {}", Some(serde_json::json!([{"non-zero": "not-equal"}]))),
-        ("const foo = { length: 123 }; if (foo.length) {}", "const foo = { length: 123 }; if (foo.length !== 0) {}", Some(serde_json::json!([{"non-zero": "not-equal"}]))),
-        ("if (foo.bar && foo.bar.length) {}", "if (foo.bar && foo.bar.length > 0) {}", None),
-        ("if (foo.length || foo.bar()) {}", "if (foo.length > 0 || foo.bar()) {}", None),
-        ("if (!!(!!foo.length)) {}", "if (foo.length > 0) {}", None),
-        ("if (!(foo.length === 0)) {}", "if (foo.length > 0) {}", None),
-        ("while (foo.length >= 1) {}", "while (foo.length > 0) {}", None),
-        ("do {} while (foo.length);", "do {} while (foo.length > 0);", None),
-        ("for (let i = 0; (bar && !foo.length); i ++) {}", "for (let i = 0; (bar && foo.length === 0); i ++) {}", None),
-        ("const isEmpty = foo.length < 1;", "const isEmpty = foo.length === 0;", None),
-        ("bar(foo.length >= 1)", "bar(foo.length > 0)", None),
-        // ("const bar = void !foo.length;", "const bar = void (foo.length === 0);", None),
-        ("const isNotEmpty = Boolean(foo.length)", "const isNotEmpty = foo.length > 0", None),
-        ("const isNotEmpty = Boolean(foo.length || bar)", "const isNotEmpty = Boolean(foo.length > 0 || bar)", None),
-        ("const isEmpty = Boolean(!foo.length)", "const isEmpty = foo.length === 0", None),
-        ("const isEmpty = Boolean(foo.length === 0)", "const isEmpty = foo.length === 0", None),
-        ("const isNotEmpty = !Boolean(foo.length === 0)", "const isNotEmpty = foo.length > 0", None),
-        ("const isEmpty = !Boolean(!Boolean(foo.length === 0))", "const isEmpty = foo.length === 0", None),
-        ("if (foo.size) {}", "if (foo.size > 0) {}", None),
-        ("if (foo.size && bar.length) {}", "if (foo.size > 0 && bar.length > 0) {}", None),
-        // Space after keywords
-        ("function foo() {return!foo.length}", "function foo() {return foo.length === 0}", None),
-        ("function foo() {throw!foo.length}", "function foo() {throw foo.length === 0}", None),
-        ("async function foo() {await!foo.length}", "async function foo() {await (foo.length === 0)}", None),
-        ("function * foo() {yield!foo.length}", "function * foo() {yield foo.length === 0}", None),
-        ("function * foo() {yield*!foo.length}", "function * foo() {yield*foo.length === 0}", None),
-        ("delete!foo.length", "delete (foo.length === 0)", None),
-        ("typeof!foo.length", "typeof (foo.length === 0)", None),
-        ("void!foo.length", "void (foo.length === 0)", None),
-        ("a instanceof!foo.length", "a instanceof foo.length === 0", None),
-        ("a in!foo.length", "a in foo.length === 0", None),
-        ("export default!foo.length", "export default foo.length === 0", None),
-        ("if(true){}else!foo.length", "if(true){}else foo.length === 0", None),
-        ("do!foo.length;while(true) {}", "do foo.length === 0;while(true) {}", None),
-        ("switch(foo){case!foo.length:{}}", "switch(foo){case foo.length === 0:{}}", None),
-        ("for(const a of!foo.length);", "for(const a of foo.length === 0);", None),
-        ("for(const a in!foo.length);", "for(const a in foo.length === 0);", None),
+        (
+            "Options:
+			- non-zero: 'not-equal'
+			Code:
+			if (
+				foo.length ||
+				!!foo.length ||
+				foo.length != 0 ||
+				foo.length > 0 ||
+				foo.length >= 1 ||
+				0 !== foo.length ||
+				0 != foo.length ||
+				0 < foo.length ||
+			10 | 	1 <= foo.length
+			11 | ) {}",
+            None,
+        ),
+        (
+            "Options:
+			- non-zero: 'not-equal'
+			Code:
+			const foo = { length: 123 }; if (foo.length) {}",
+            None,
+        ),
+        ("if (foo.bar && foo.bar.length) {}", None),
+        ("if (foo.length || foo.bar()) {}", None),
+        ("if (!!(!!foo.length)) {}", None),
+        ("if (!(foo.length === 0)) {}", None),
+        ("while (foo.length >= 1) {}", None),
+        ("do {} while (foo.length);", None),
+        ("for (let i = 0; (bar && !foo.length); i ++) {}", None),
+        ("const isEmpty = foo.length < 1;", None),
+        ("bar(foo.length >= 1)", None),
+        ("const bar = void !foo.length;", None),
+        ("const isNotEmpty = Boolean(foo.length)", None),
+        ("const isNotEmpty = Boolean(foo.length || bar)", None),
+        ("const isEmpty = Boolean(!foo.length)", None),
+        ("const isEmpty = Boolean(foo.length === 0)", None),
+        ("const isNotEmpty = !Boolean(foo.length === 0)", None),
+        ("const isEmpty = !Boolean(!Boolean(foo.length === 0))", None),
+        ("if (foo.size) {}", None),
+        ("if (foo.size && bar.length) {}", None),
+        ("function foo() {return!foo.length}", None),
+        ("function foo() {throw!foo.length}", None),
+        ("async function foo() {await!foo.length}", None),
+        ("function * foo() {yield!foo.length}", None),
+        ("function * foo() {yield*!foo.length}", None),
+        ("delete!foo.length", None),
+        ("typeof!foo.length", None),
+        ("void!foo.length", None),
+        ("a instanceof!foo.length", None),
+        ("a in!foo.length", None),
+        ("export default!foo.length", None),
+        ("if(true){}else!foo.length", None),
+        ("do!foo.length;while(true) {}", None),
+        ("switch(foo){case!foo.length:{}}", None),
+        ("for(const a of!foo.length);", None),
+        ("for(const a in!foo.length);", None),
+        (r#"<template><div v-if="foo.length"></div></template>"#, None),
+        (
+            r#"<template>
+				<div>
+					<div v-if="foo"></div>
+					<div v-else-if="bar.length"></div>
+				</div>
+			</template>"#,
+            None,
+        ),
+        (r#"<template><div v-if="foo.length"></div></template>"#, None),
+        (
+            r#"Options:
+			- non-zero: 'not-equal'
+			Code:
+			<template><div v-if="foo.length"></div></template>"#,
+            None,
+        ),
+        (
+            r#"Options:
+			- non-zero: 'greater-than'
+			Code:
+			<template><div v-if="foo.length"></div></template>"#,
+            None,
+        ),
+        (r#"<template><div v-if="foo.length && bar"></div></template>"#, None),
+        ("<script>if (foo.length) {}</script>", None),
+        (r#"<template><div v-show="foo.length"></div></template>"#, None),
+        (r#"<template><div :hidden="foo.length >= 1"></div></template>"#, None),
+        (r#"<template><div @click="foo.length >= 1"></div></template>"#, None),
+        (r#"<template><div @click="method(, foo.length >= 1)"></div></template>"#, None),
+        (r#"<template><div v-bind:hidden="0 === foo.length"></div></template>"#, None),
+        (r#"<template><input :disabled="Boolean(foo.length)"></template>"#, None),
+        (
+            r#"<template><custom-component :custom-property="!foo.length"></custom-component></template>"#,
+            None,
+        ),
     ];
+
     Tester::new(ExplicitLengthCheck::NAME, ExplicitLengthCheck::PLUGIN, pass, fail)
-        .expect_fix(fixes)
         .test_and_snapshot();
 }

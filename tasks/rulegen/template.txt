@@ -91,6 +91,7 @@ fn test() {
         {{fail_cases}}
     ];
 
+    // DEBUG: fix_cases is: {{fix_cases}}
     {{#if fix_cases}}
     let fix = vec![
         {{fix_cases}}

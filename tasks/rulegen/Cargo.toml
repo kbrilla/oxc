@@ -1,17 +1,25 @@
 [package]
 name = "rulegen"
 version = "0.0.0"
+authors.workspace = true
 edition.workspace = true
 license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+rust-version.workspace = true
 publish = false
 
 [lints]
 workspace = true
 
-[[bin]]
+[lib]
 name = "rulegen"
+path = "src/lib.rs"
 test = false
 doctest = false
+
+[[bin]]
+name = "rulegen"
 
 [dependencies]
 oxc_allocator = { workspace = true }
@@ -26,3 +34,7 @@ handlebars = { workspace = true }
 lazy-regex = { workspace = true }
 rustc-hash = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+syn = { workspace = true, features = ["full"] }
+quote.workspace = true
+proc-macro2.workspace = true

@@ -108,52 +108,74 @@ fn test() {
     use crate::tester::Tester;
 
     let pass = vec![
-        r"const array = foo ? [b, c] : []",
-        r"const array = foo ? 'bc' : ''",
-        r"const obj = { a, ...(foo ? {d: [b, c]} : {}) }",
-        r"const obj = { a, ...(foo ? {d: 'bc'} : {}) }",
-        r"const array = [ a, ...(foo ? [b, c] : []) ]",
-        r"const array = [ a, ...(foo ? 'bc' : '') ]",
+        (r"const array = foo ? [b, c] : []", None),
+        (r"const array = foo ? 'bc' : ''", None),
+        (r"const obj = { a, ...(foo ? {d: [b, c]} : {}) }", None),
+        (r"const obj = { a, ...(foo ? {d: 'bc'} : {}) }", None),
+        (r"const array = [ a, ...(foo ? [b, c] : []) ]", None),
+        (r"const array = [ a, ...(foo ? 'bc' : '') ]", None),
     ];
 
-    let fail: Vec<&str> = vec![
-        r"const array = [ a, ...(foo ? [b, c] : '') ]",
-        r"const array = [ a, ...(foo ? 'bc' : []) ]",
-        r"const array = [ a, ...(foo ? ['str', 'str'] : '') ]",
-        r"const array = [ a, ...(foo ? [1, 2, 3] : '') ]",
-        r"const array = [ {}, ...(foo ? [{}, {}] : '') ]",
+    let fail = vec![
+        (
+            r#"[
+				...(test ? [] : "ab"),
+				...(test ? "ab" : []),
+			];"#,
+            None,
+        ),
+        (
+            r#"const STRING = "ab";
+			[
+				...(test ? [] : STRING),
+				...(test ? STRING : []),
+			];"#,
+            None,
+        ),
+        (
+            r#"[
+				...(test ? "" : [a, b]),
+				...(test ? [a, b] : ""),
+			];"#,
+            None,
+        ),
+        (
+            r#"const ARRAY = ["a", "b"];
+			[
+				/* hole */,
+				...(test ? "" : ARRAY),
+				/* hole */,
+				...(test ? ARRAY : ""),
+				/* hole */,
+			];"#,
+            None,
+        ),
+        (r#"[...(foo ? "" : [])]"#, None),
     ];
-
     let fix = vec![
         (
             r"const array = [ a, ...(foo ? [b, c] : '') ]",
             r"const array = [ a, ...(foo ? [b, c] : []) ]",
-            None,
         ),
         (
             r"const array = [ a, ...(foo ? 'bc' : []) ]",
             r"const array = [ a, ...(foo ? 'bc' : '') ]",
-            None,
         ),
         (
             r"const array = [ a, ...(foo ? ['str', 'str', 'str'] : '') ]",
             r"const array = [ a, ...(foo ? ['str', 'str', 'str'] : []) ]",
-            None,
         ),
         (
             r"const array = [ a, ...(foo ? [1, 2, 3] : '') ]",
             r"const array = [ a, ...(foo ? [1, 2, 3] : []) ]",
-            None,
         ),
         (
             r"const array = [ {}, ...(foo ? [{}, {}, {}] : '') ]",
             r"const array = [ {}, ...(foo ? [{}, {}, {}] : []) ]",
-            None,
         ),
         (
             r"const array = [ a, ...(foo ? [b, c] : ''), b, ...(foo ? 'bc' : []), c, ...(foo ? [1, 2, 3] : '') ]",
             r"const array = [ a, ...(foo ? [b, c] : []), b, ...(foo ? 'bc' : ''), c, ...(foo ? [1, 2, 3] : []) ]",
-            None,
         ),
     ];
 

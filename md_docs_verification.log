@@ -1,0 +1,90 @@
+🚀 Verifying MD Docs Parser Against Real Rules
+
+
+📝 Testing: react/no-string-refs
+   Description: Core Style - React plugin
+   Expected Tier: MD Docs
+   ✅ Tier: MD Docs
+   ✅ Tests: 6 total (5 pass, 1 fail)
+
+📝 Testing: react/jsx-no-duplicate-props
+   Description: Core Style - React plugin
+   Expected Tier: MD Docs
+   ✅ Tier: MD Docs
+   ✅ Tests: 3 total (2 pass, 1 fail)
+
+📝 Testing: import/no-cycle
+   Description: Core Style - Import plugin
+   Expected Tier: MD Docs
+   ✅ Tier: MD Docs
+   ✅ Tests: 8 total (7 pass, 1 fail)
+
+📝 Testing: import/no-unresolved
+   Description: Core Style - Import plugin
+   Expected Tier: MD Docs
+   ✅ Tier: MD Docs
+   ✅ Tests: 7 total (6 pass, 1 fail)
+
+📝 Testing: jsx-a11y/alt-text
+   Description: Core Style - JSX A11y plugin
+   Expected Tier: MD Docs
+   ✅ Tier: MD Docs
+   ✅ Tests: 7 total (6 pass, 1 fail)
+
+📝 Testing: jsx-a11y/anchor-has-content
+   Description: Core Style - JSX A11y plugin
+   Expected Tier: MD Docs
+   ✅ Tier: MD Docs
+   ✅ Tests: 4 total (3 pass, 1 fail)
+
+📝 Testing: jsdoc/check-access
+   Description: Core Style - JSDoc plugin
+   Expected Tier: MD Docs
+   ✅ Tier: MD Docs
+   ✅ Tests: 2 total (1 pass, 1 fail)
+
+📝 Testing: node/no-deprecated-api
+   Description: Core Style - Node plugin
+   Expected Tier: MD Docs
+   ❌ Rulegen failed: warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 |     use r
+
+📝 Testing: react/no-danger
+   Description: Simple rule with few examples
+   Expected Tier: MD Docs
+   ✅ Tier: MD Docs
+   ✅ Tests: 3 total (2 pass, 1 fail)
+
+📝 Testing: import/no-duplicates
+   Description: Complex rule with many edge cases
+   Expected Tier: MD Docs
+   ✅ Tier: MD Docs
+   ✅ Tests: 8 total (7 pass, 1 fail)
+
+================================================================================
+📊 VERIFICATION SUMMARY
+================================================================================
+
+Total Test Cases: 10
+Successful Regen: 9/10 (90%)
+Correct Tier:     9/9 (100%)
+Found Tests:      9/9 (100%)
+
+--------------------------------------------------------------------------------
+DETAILED RESULTS
+--------------------------------------------------------------------------------
+
+✅ react/no-string-refs                | Tier: MD Docs         | Tests:   6
+✅ react/jsx-no-duplicate-props        | Tier: MD Docs         | Tests:   3
+✅ import/no-cycle                     | Tier: MD Docs         | Tests:   8
+✅ import/no-unresolved                | Tier: MD Docs         | Tests:   7
+✅ jsx-a11y/alt-text                   | Tier: MD Docs         | Tests:   7
+✅ jsx-a11y/anchor-has-content         | Tier: MD Docs         | Tests:   4
+✅ jsdoc/check-access                  | Tier: MD Docs         | Tests:   2
+❌ node/no-deprecated-api              | Tier: N/A             | Tests:   0
+✅ react/no-danger                     | Tier: MD Docs         | Tests:   3
+✅ import/no-duplicates                | Tier: MD Docs         | Tests:   8
+
+✨ Verification complete!

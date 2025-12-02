@@ -303,15 +303,16 @@ fn test() {
     use crate::tester::Tester;
 
     let pass = vec![
-        "console.log(this)",
-        "function foo () { this.bar }",
-        "function foo () { this.foo }",
-        "function foo (value) { this.bar = value }",
-        "this.foo = foo",
-        "{this.foo = foo;}",
-        "this.foo = function () { this.foo }",
-        "const foo = () => this.foo",
-        r"
+        ("console.log(this)", None),
+        ("function foo () { this.bar }", None),
+        ("function foo () { this.foo }", None),
+        ("function foo (value) { this.bar = value }", None),
+        ("this.foo = foo", None),
+        ("{this.foo = foo;}", None),
+        ("this.foo = function () { this.foo }", None),
+        ("const foo = () => this.foo", None),
+        (
+            r"
             const foo = {
                 bar() {
                     this.bar = void 0;
@@ -319,7 +320,10 @@ fn test() {
                 }
             };
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             class Foo {
                 foo() {
                     this.foo = void 0;
@@ -327,14 +331,20 @@ fn test() {
                 }
             }
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             class Foo {
                 set bar(value) {
                     this.bar.baz = value;
                 }
             }
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             class Foo {
                 get bar() {
                     const self = this;
@@ -342,7 +352,10 @@ fn test() {
                 }
             }
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             class Foo {
                 set bar(value) {
                     const self = this;
@@ -350,7 +363,10 @@ fn test() {
                 }
             }
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             const foo = {
                 get bar() {
                     function baz() {
@@ -359,7 +375,10 @@ fn test() {
                 }
             };
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             const foo = {
                 get bar() {
                     const qux = {
@@ -370,28 +389,40 @@ fn test() {
                 }
             };
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             const foo = {
                 get bar() {
                     return this[bar];
                 }
             };
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             const foo = {
                 get [bar]() {
                     return this.bar;
                 }
             };
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             const foo = {
                 set bar(value) {
                     a = this.bar;
                 }
             };
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             class Foo{
                 get bar() {
                     return this.#bar;
@@ -402,21 +433,30 @@ fn test() {
                 }
             }
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             class Foo{
                 get bar() {
                     const {[bar]: bar} = this;
                 }
             }
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             const foo = {
                 set bar(value) {
                     this._bar = value;
                 }
             };
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             const foo = {
                 get bar() {
                     class Foo {
@@ -427,7 +467,10 @@ fn test() {
                 }
             };
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             const foo = {
                 get bar() {
                     class Foo {
@@ -437,14 +480,20 @@ fn test() {
                 }
             };
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             const foo = {
                 set bar(value) {
                     ({property: this._bar} = object)
                 }
             };
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             const foo = {
                 get bar() {
                     class Foo {
@@ -455,59 +504,83 @@ fn test() {
                 }
             };
         ",
+            None,
+        ),
     ];
 
     let fail = vec![
-        r"
+        (
+            r"
             const foo = {
                 get bar() {
                     this.bar
                 }
             };
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             const foo = {
                 get bar() {
                     const { bar } = this;
                 }
             };
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             class Foo {
         		get bar() {
         			return this.bar;
         		}
         	}
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             const foo = {
         		get bar() {
         			return this.bar.baz;
         		}
         	};
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             const foo = {
                 set bar(value) {
                     ({property: this.bar} = object)
                 }
             };
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             const foo = {
                 set bar(value) {
                     this.bar = value;
                 }
             };
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             class Foo {
                 set bar(value) {
                     this.bar = value;
                 }
             }
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             const foo = {
                 get bar() {
                     if (true) {
@@ -516,7 +589,10 @@ fn test() {
                 }
             };
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             const foo = {
                 get bar() {
                     const baz = () => {
@@ -525,7 +601,10 @@ fn test() {
                 }
             };
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             const foo = {
                 get bar() {
                     const baz = () => {
@@ -536,14 +615,20 @@ fn test() {
                 }
             };
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             const foo = {
                 get bar() {
                     a = this.bar;
                 }
             };
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             class Foo{
                 get bar() {
                     return this.#bar;
@@ -554,14 +639,20 @@ fn test() {
                 }
             }
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             class Foo{
                 static get bar() {
                     return this.bar;
                 }
             }
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             class Foo{
                 get bar() {
                     const {bar} = this;
@@ -571,48 +662,236 @@ fn test() {
                 }
             }
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             class Foo {
                 set bar(v) {
                     ++this.bar;
                 }
             }
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             class Foo {
                 set bar(v) {
                     this.bar--;
                 }
             }
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             class Foo {
                 set bar(v) {
                     [this.bar] = array;
                 }
             }
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             class Foo {
                 set bar(v) {
                     [this.bar = defaultValue] = array;
                 }
             }
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             class Foo {
                 set bar(v) {
                     ({property: this.bar} = object);
                 }
             }
         ",
-        r"
+            None,
+        ),
+        (
+            r"
             class Foo {
                 set bar(v) {
                     ({property: this.bar = defaultValue} = object);
                 }
             }
         ",
+            None,
+        ),
+        (
+            "const foo = {
+				get bar() {
+					return this.bar;
+				}
+			};",
+            None,
+        ),
+        (
+            "class Foo {
+				get bar() {
+					return this.bar;
+				}
+			}",
+            None,
+        ),
+        (
+            "const foo = {
+				set bar(value) {
+					this.bar = value;
+				}
+			};",
+            None,
+        ),
+        (
+            "class Foo {
+				set bar(value) {
+					this.bar = value;
+				}
+			}",
+            None,
+        ),
+        (
+            "const foo = {
+				get bar() {
+					return this.bar.baz;
+				}
+			};",
+            None,
+        ),
+        (
+            "const foo = {
+				get bar() {
+					if (true) {
+						return this.bar;
+					}
+				}
+			};",
+            None,
+        ),
+        (
+            "const foo = {
+				get bar() {
+					const baz = () => {
+						return this.bar;
+					}
+				}
+			};",
+            None,
+        ),
+        (
+            "const foo = {
+				get bar() {
+					const baz = () => {
+						return () => {
+							return this.bar;
+						}
+					}
+				}
+			};",
+            None,
+        ),
+        (
+            "const foo = {
+				get bar() {
+					a = this.bar;
+				}
+			};",
+            None,
+        ),
+        (
+            "class Foo{
+				get bar() {
+					return this.#bar;
+				}
+			5 |
+				get #bar() {
+					return this.#bar
+				}
+			}",
+            None,
+        ),
+        (
+            "class Foo{
+				static get bar() {
+					return this.bar;
+				}
+			}",
+            None,
+        ),
+        (
+            "class Foo{
+				get bar() {
+					const {bar} = this;
+				}
+			5 |
+				get baz() {
+					const {baz: baz1} = this;
+				}
+			}",
+            None,
+        ),
+        (
+            "class Foo {
+				set bar(v) {
+					++ this.bar;
+				}
+			}",
+            None,
+        ),
+        (
+            "class Foo {
+				set bar(v) {
+					this.bar --;
+				}
+			}",
+            None,
+        ),
+        (
+            "class Foo {
+				set bar(v) {
+					[this.bar] = array;
+				}
+			}",
+            None,
+        ),
+        (
+            "class Foo {
+				set bar(v) {
+					[this.bar = defaultValue] = array;
+				}
+			}",
+            None,
+        ),
+        (
+            "class Foo {
+				set bar(v) {
+					({property: this.bar} = object);
+				}
+			}",
+            None,
+        ),
+        (
+            "class Foo {
+				set bar(v) {
+					({property: this.bar = defaultValue} = object);
+				}
+			}",
+            None,
+        ),
+        (
+            "class Foo {
+				get #bar() {
+					const {#bar: bar} = this;
+				}
+			}",
+            None,
+        ),
     ];
 
     Tester::new(NoAccessorRecursion::NAME, NoAccessorRecursion::PLUGIN, pass, fail)

@@ -86,67 +86,121 @@ fn test() {
     use crate::tester::Tester;
 
     let pass = vec![
-        "eval();",
-        "eval(); // eslint-disable-line no-eval",
-        "eval(); // eslint-disable-line no-eval, no-console",
-        "eval(); //eslint-disable-line no-eval",
-        "eval(); //     eslint-disable-line no-eval",
-        "eval(); //	eslint-disable-line no-eval",
-        "eval(); /* eslint-disable-line no-eval */",
-        "eval(); // eslint-disable-line plugin/rule",
-        "eval(); // eslint-disable-line @scope/plugin/rule-name",
-        "eval(); // eslint-disable-line no-eval, @scope/plugin/rule-name",
-        "eval(); // eslint-disable-line @scope/rule-name",
-        "eval(); // eslint-disable-line no-eval, @scope/rule-name",
-        "eval(); // eslint-line-disable",
-        "eval(); // some comment",
-        "/* eslint-disable no-eval */",
-        r"
+        ("eval();", None),
+        ("eval(); // eslint-disable-line no-eval", None),
+        ("eval(); // eslint-disable-line no-eval, no-console", None),
+        ("eval(); //eslint-disable-line no-eval", None),
+        ("eval(); //     eslint-disable-line no-eval", None),
+        ("eval(); //	eslint-disable-line no-eval", None),
+        ("eval(); /* eslint-disable-line no-eval */", None),
+        ("eval(); // eslint-disable-line plugin/rule", None),
+        ("eval(); // eslint-disable-line @scope/plugin/rule-name", None),
+        ("eval(); // eslint-disable-line no-eval, @scope/plugin/rule-name", None),
+        ("eval(); // eslint-disable-line @scope/rule-name", None),
+        ("eval(); // eslint-disable-line no-eval, @scope/rule-name", None),
+        ("eval(); // eslint-line-disable", None),
+        ("eval(); // some comment", None),
+        ("/* eslint-disable no-eval */", None),
+        (
+            r"
         /* eslint-disable no-abusive-eslint-disable */
         eval(); // eslint-disable-line
         ",
-        r"
+            None,
+        ),
+        (
+            r"
         foo();
         // eslint-disable-line no-eval
         eval();
         ",
-        r"
+            None,
+        ),
+        (
+            r"
         foo();
         /* eslint-disable no-eval */
         eval();
         ",
-        r"
+            None,
+        ),
+        (
+            r"
         foo();
         /* eslint-disable-next-line no-eval */
         eval();
         ",
+            None,
+        ),
     ];
 
     let fail = vec![
-        r"
+        (
+            r"
         // eslint-disable-next-line @scopewithoutplugin
         eval();
         ",
-        "eval(); // eslint-disable-line",
-        r"
+            None,
+        ),
+        ("eval(); // eslint-disable-line", None),
+        (
+            r"
         foo();
         eval(); // eslint-disable-line
         ",
-        "/* eslint-disable */",
-        r"
+            None,
+        ),
+        ("/* eslint-disable */", None),
+        (
+            r"
         foo();
         /* eslint-disable */
         eval();
         ",
-        r"
+            None,
+        ),
+        (
+            r"
         foo();
         /* eslint-disable-next-line */
         eval();
         ",
-        r"
+            None,
+        ),
+        (
+            r"
         // eslint-disable-next-line
         eval();
         ",
+            None,
+        ),
+        (
+            "foo();
+			eval(); // eslint-disable-line",
+            None,
+        ),
+        (
+            "foo();
+			/* eslint-disable */
+			eval();",
+            None,
+        ),
+        (
+            "foo();
+				/* eslint-disable-next-line */
+					eval();",
+            None,
+        ),
+        (
+            "// eslint-disable-next-line
+			eval();",
+            None,
+        ),
+        (
+            "// eslint-disable-next-line -- reason
+			eval();",
+            None,
+        ),
     ];
 
     Tester::new(NoAbusiveEslintDisable::NAME, NoAbusiveEslintDisable::PLUGIN, pass, fail)

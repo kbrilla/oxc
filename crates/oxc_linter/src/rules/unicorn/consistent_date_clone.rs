@@ -82,19 +82,19 @@ fn test() {
     use crate::tester::Tester;
 
     let pass = vec![
-        "new Date(date)",
-        "date.getTime()",
-        "new Date(...date.getTime())",
-        "new Date(getTime())",
-        "new Date(date.getTime(), extraArgument)",
-        "new Date(date.not_getTime())",
-        "new Date(date?.getTime())",
-        "new NotDate(date.getTime())",
-        "new Date(date[getTime]())",
-        "new Date(date.getTime(extraArgument))",
-        "Date(date.getTime())",
-        // TODO: We may support these cases in future
-        "new Date(
+        ("new Date(date)", None),
+        ("date.getTime()", None),
+        ("new Date(...date.getTime())", None),
+        ("new Date(getTime())", None),
+        ("new Date(date.getTime(), extraArgument)", None),
+        ("new Date(date.not_getTime())", None),
+        ("new Date(date?.getTime())", None),
+        ("new NotDate(date.getTime())", None),
+        ("new Date(date[getTime]())", None),
+        ("new Date(date.getTime(extraArgument))", None),
+        ("Date(date.getTime())", None),
+        (
+            "new Date(
 				date.getFullYear(),
 				date.getMonth(),
 				date.getDate(),
@@ -103,7 +103,10 @@ fn test() {
 				date.getSeconds(),
 				date.getMilliseconds(),
 			);",
-        "new Date(
+            None,
+        ),
+        (
+            "new Date(
 				date.getFullYear(),
 				date.getMonth(),
 				date.getDate(),
@@ -111,16 +114,17 @@ fn test() {
 				date.getMinutes(),
 				date.getSeconds(),
 			);",
+            None,
+        ),
     ];
 
     let fail = vec![
-        "new Date(date.getTime())",
-        "new Date(date.getTime(),)",
-        "new Date((0, date).getTime())",
-        "new Date(date.getTime(/* comment */))",
-        "new Date(date./* comment */getTime())",
+        ("new Date(date.getTime())", None),
+        ("new Date(date.getTime(),)", None),
+        ("new Date((0, date).getTime())", None),
+        ("new Date(date.getTime(/* comment */))", None),
+        ("new Date(date./* comment */getTime())", None),
     ];
-
     let fix = vec![
         ("new Date(date.getTime())", "new Date(date)"),
         ("new Date(date.getTime(),)", "new Date(date,)"),

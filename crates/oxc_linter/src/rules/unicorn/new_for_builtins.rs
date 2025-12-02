@@ -152,106 +152,119 @@ fn test() {
     use crate::tester::Tester;
 
     let pass = vec![
-        r"const foo = new Object()",
-        r"const foo = new Array()",
-        r"const foo = new ArrayBuffer()",
-        r"const foo = new BigInt64Array()",
-        r"const foo = new BigUint64Array()",
-        r"const foo = new DataView()",
-        r"const foo = new Date()",
-        r"const foo = new Error()",
-        r"const foo = new Float32Array()",
-        r"const foo = new Float64Array()",
-        r"const foo = new Function()",
-        r"const foo = new Int8Array()",
-        r"const foo = new Int16Array()",
-        r"const foo = new Int32Array()",
-        r"const foo = new Map()",
-        r"const foo = new Map([['foo', 'bar'], ['unicorn', 'rainbow']])",
-        r"const foo = new WeakMap()",
-        r"const foo = new Set()",
-        r"const foo = new WeakSet()",
-        r"const foo = new Promise()",
-        r"const foo = new RegExp()",
-        r"const foo = new UInt8Array()",
-        r"const foo = new UInt16Array()",
-        r"const foo = new UInt32Array()",
-        r"const foo = new Uint8ClampedArray()",
-        r"const foo = BigInt()",
-        r"const foo = Boolean()",
-        r"const foo = Number()",
-        r"const foo = String()",
-        r"const foo = Symbol()",
-        r"
+        (r"const foo = new Object()", None),
+        (r"const foo = new Array()", None),
+        (r"const foo = new ArrayBuffer()", None),
+        (r"const foo = new BigInt64Array()", None),
+        (r"const foo = new BigUint64Array()", None),
+        (r"const foo = new DataView()", None),
+        (r"const foo = new Date()", None),
+        (r"const foo = new Error()", None),
+        (r"const foo = new Float32Array()", None),
+        (r"const foo = new Float64Array()", None),
+        (r"const foo = new Function()", None),
+        (r"const foo = new Int8Array()", None),
+        (r"const foo = new Int16Array()", None),
+        (r"const foo = new Int32Array()", None),
+        (r"const foo = new Map()", None),
+        (r"const foo = new Map([['foo', 'bar'], ['unicorn', 'rainbow']])", None),
+        (r"const foo = new WeakMap()", None),
+        (r"const foo = new Set()", None),
+        (r"const foo = new WeakSet()", None),
+        (r"const foo = new Promise()", None),
+        (r"const foo = new RegExp()", None),
+        (r"const foo = new UInt8Array()", None),
+        (r"const foo = new UInt16Array()", None),
+        (r"const foo = new UInt32Array()", None),
+        (r"const foo = new Uint8ClampedArray()", None),
+        (r"const foo = BigInt()", None),
+        (r"const foo = Boolean()", None),
+        (r"const foo = Number()", None),
+        (r"const foo = String()", None),
+        (r"const foo = Symbol()", None),
+        (
+            r"
             import { Map } from 'immutable';
             const m = Map();
         ",
-        r"
+            None,
+        ),
+        (
+            r"
         	const {Map} = require('immutable');
         	const foo = Map();
         ",
-        r"
+            None,
+        ),
+        (
+            r"
         	const {String} = require('guitar');
         	const lowE = new String();
         ",
-        r"
+            None,
+        ),
+        (
+            r"
         	import {String} from 'guitar';
         	const lowE = new String();
         ",
-        r"new Foo();Bar();",
-        r"Foo();new Bar();",
-        r"const isObject = v => Object(v) === v;",
-        r"const isObject = v => globalThis.Object(v) === v;",
-        r"(x) !== Object(x)",
+            None,
+        ),
+        (r"new Foo();Bar();", None),
+        (r"Foo();new Bar();", None),
+        (r"const isObject = v => Object(v) === v;", None),
+        (r"const isObject = v => globalThis.Object(v) === v;", None),
+        (r"(x) !== Object(x)", None),
     ];
 
     let fail = vec![
-        r"const object = (Object)();",
-        r#"const symbol = new (Symbol)("");"#,
-        r#"const symbol = new /* comment */ Symbol("");"#,
-        r"const symbol = new Symbol;",
-        r"new globalThis.String()",
-        r"new global.String()",
-        r"new self.String()",
-        r"new window.String()",
-        r"globalThis.Array()",
-        r"global.Array()",
-        r"self.Array()",
-        r"window.Array()",
-        r"globalThis.Array()",
-        r"const foo = Object()",
-        r"const foo = Array()",
-        r"const foo = ArrayBuffer()",
-        r"const foo = BigInt64Array()",
-        r"const foo = BigUint64Array()",
-        r"const foo = DataView()",
-        r"const foo = Date()",
-        r"const foo = Error()",
-        r"const foo = Error('Foo bar')",
-        r"const foo = Float32Array()",
-        r"const foo = Float64Array()",
-        r"const foo = Function()",
-        r"const foo = Int8Array()",
-        r"const foo = Int16Array()",
-        r"const foo = Int32Array()",
-        r"const foo = (( Map ))()",
-        r"const foo = Map([['foo', 'bar'], ['unicorn', 'rainbow']])",
-        r"const foo = WeakMap()",
-        r"const foo = Set()",
-        r"const foo = WeakSet()",
-        r"const foo = Promise()",
-        r"const foo = RegExp()",
-        r"const foo = Uint8Array()",
-        r"const foo = Uint16Array()",
-        r"const foo = Uint32Array()",
-        r"const foo = Uint8ClampedArray()",
-        r"const foo = new BigInt(123)",
-        r"const foo = new Boolean()",
-        r"const foo = new Number()",
-        r"const foo = new Number('123')",
-        r"const foo = new String()",
-        r"const foo = new Symbol()",
-        r"
+        (r"const object = (Object)();", None),
+        (r#"const symbol = new (Symbol)("");"#, None),
+        (r#"const symbol = new /* comment */ Symbol("");"#, None),
+        (r"const symbol = new Symbol;", None),
+        (r"new globalThis.String()", None),
+        (r"new global.String()", None),
+        (r"new self.String()", None),
+        (r"new window.String()", None),
+        (r"globalThis.Array()", None),
+        (r"global.Array()", None),
+        (r"self.Array()", None),
+        (r"window.Array()", None),
+        (r"globalThis.Array()", None),
+        (r"const foo = Object()", None),
+        (r"const foo = Array()", None),
+        (r"const foo = ArrayBuffer()", None),
+        (r"const foo = BigInt64Array()", None),
+        (r"const foo = BigUint64Array()", None),
+        (r"const foo = DataView()", None),
+        (r"const foo = Date()", None),
+        (r"const foo = Error()", None),
+        (r"const foo = Error('Foo bar')", None),
+        (r"const foo = Float32Array()", None),
+        (r"const foo = Float64Array()", None),
+        (r"const foo = Function()", None),
+        (r"const foo = Int8Array()", None),
+        (r"const foo = Int16Array()", None),
+        (r"const foo = Int32Array()", None),
+        (r"const foo = (( Map ))()", None),
+        (r"const foo = Map([['foo', 'bar'], ['unicorn', 'rainbow']])", None),
+        (r"const foo = WeakMap()", None),
+        (r"const foo = Set()", None),
+        (r"const foo = WeakSet()", None),
+        (r"const foo = Promise()", None),
+        (r"const foo = RegExp()", None),
+        (r"const foo = Uint8Array()", None),
+        (r"const foo = Uint16Array()", None),
+        (r"const foo = Uint32Array()", None),
+        (r"const foo = Uint8ClampedArray()", None),
+        (r"const foo = new BigInt(123)", None),
+        (r"const foo = new Boolean()", None),
+        (r"const foo = new Number()", None),
+        (r"const foo = new Number('123')", None),
+        (r"const foo = new String()", None),
+        (r"const foo = new Symbol()", None),
+        (
+            r"
 			function varCheck() {
 				{
 					var WeakMap = function() {};
@@ -272,6 +285,176 @@ fn test() {
 				return Map()
 			}
         ",
+            None,
+        ),
+        ("const object = (Object)();", None),
+        ("const symbol = new Symbol;", None),
+        (
+            "() => {
+				return new // 1
+					Symbol();
+			}",
+            None,
+        ),
+        (
+            "() => {
+				return (
+					new // 2
+						Symbol()
+				);
+			}",
+            None,
+        ),
+        (
+            "() => {
+				return new // 3
+					(Symbol);
+			}",
+            None,
+        ),
+        (
+            "() => {
+				return new // 4
+					Symbol;
+			}",
+            None,
+        ),
+        (
+            "() => {
+				return (
+					new // 5
+						Symbol
+				);
+			}",
+            None,
+        ),
+        (
+            "() => {
+				return (
+					new // 6
+						(Symbol)
+				);
+			}",
+            None,
+        ),
+        (
+            "() => {
+				throw new // 1
+					Symbol();
+			}",
+            None,
+        ),
+        (
+            "() => {
+				return new /**/ Symbol;
+			}",
+            None,
+        ),
+        ("new globalThis.String()", None),
+        ("new global.String()", None),
+        ("new self.String()", None),
+        ("new window.String()", None),
+        (
+            "const {String} = globalThis;
+			new String();",
+            None,
+        ),
+        (
+            "const {String: RenamedString} = globalThis;
+			new RenamedString();",
+            None,
+        ),
+        (
+            "const RenamedString = globalThis.String;
+			new RenamedString();",
+            None,
+        ),
+        ("globalThis.Array()", None),
+        ("global.Array()", None),
+        ("self.Array()", None),
+        ("window.Array()", None),
+        (
+            "const {Array: RenamedArray} = globalThis;
+			RenamedArray();",
+            None,
+        ),
+        ("globalThis.Array()", None),
+        (
+            "const {Array} = globalThis;
+			Array();",
+            None,
+        ),
+        ("const foo = Object()", None),
+        ("const foo = Array()", None),
+        ("const foo = ArrayBuffer()", None),
+        ("const foo = BigInt64Array()", None),
+        ("const foo = BigUint64Array()", None),
+        ("const foo = DataView()", None),
+        ("const foo = Error()", None),
+        ("const foo = Error('Foo bar')", None),
+        ("const foo = Float16Array()", None),
+        ("const foo = Float32Array()", None),
+        ("const foo = Float64Array()", None),
+        ("const foo = Function()", None),
+        ("const foo = Int8Array()", None),
+        ("const foo = Int16Array()", None),
+        ("const foo = Int32Array()", None),
+        ("const foo = (( Map ))()", None),
+        ("const foo = Map([['foo', 'bar'], ['unicorn', 'rainbow']])", None),
+        ("const foo = WeakMap()", None),
+        ("const foo = Set()", None),
+        ("const foo = WeakSet()", None),
+        ("const foo = Promise()", None),
+        ("const foo = RegExp()", None),
+        ("const foo = Uint8Array()", None),
+        ("const foo = Uint16Array()", None),
+        ("const foo = Uint32Array()", None),
+        ("const foo = Uint8ClampedArray()", None),
+        ("const foo = new BigInt(123)", None),
+        ("const foo = new Boolean()", None),
+        ("const foo = new Number()", None),
+        ("const foo = new Number('123')", None),
+        ("const foo = new String()", None),
+        ("const foo = new Symbol()", None),
+        (
+            "function varCheck() {
+				{
+					var WeakMap = function() {};
+				}
+				// This should not reported
+				return WeakMap()
+			}
+			function constCheck() {
+				{
+			10 | 		const Array = function() {};
+			11 | 	}
+			12 | 	return Array()
+			13 | }
+			14 | function letCheck() {
+			15 | 	{
+			16 | 		let Map = function() {};
+			17 | 	}
+			18 | 	return Map()
+			19 | }",
+            None,
+        ),
+        (
+            "function foo() {
+				return(globalThis).Map()
+			}",
+            None,
+        ),
+        ("const foo = Date();", None),
+        ("const foo = globalThis.Date();", None),
+        (
+            "function foo() {
+				return(globalThis).Date();
+			}",
+            None,
+        ),
+        ("const foo = Date(/*comment*/);", None),
+        ("const foo = globalThis/*comment*/.Date();", None),
+        ("const foo = Date(bar);", None),
     ];
 
     Tester::new(NewForBuiltins::NAME, NewForBuiltins::PLUGIN, pass, fail).test_and_snapshot();

@@ -138,79 +138,110 @@ fn test() {
     use crate::tester::Tester;
 
     let pass = vec![
-        r"const foo = () => {}; export default foo;",
-        r"module.exports = class Foo {};",
-        r"module.exports = function foo () {};",
-        r"const foo = () => {}; module.exports = foo;",
-        ("export default function named() {}"),
-        ("export default class named {}"),
-        ("export default []"),
-        ("export default {}"),
-        ("export default 1"),
-        ("export default false"),
-        ("export default 0n"),
-        ("notExports = class {}"),
-        ("notModule.exports = class {}"),
-        ("module.notExports = class {}"),
-        ("module.exports.foo = class {}"),
-        ("alert(exports = class {})"),
-        ("foo = module.exports = class {}"),
+        (r"const foo = () => {}; export default foo;", None),
+        (r"module.exports = class Foo {};", None),
+        (r"module.exports = function foo () {};", None),
+        (r"const foo = () => {}; module.exports = foo;", None),
+        (("export default function named() {}"), None),
+        (("export default class named {}"), None),
+        (("export default []"), None),
+        (("export default {}"), None),
+        (("export default 1"), None),
+        (("export default false"), None),
+        (("export default 0n"), None),
+        (("notExports = class {}"), None),
+        (("notModule.exports = class {}"), None),
+        (("module.notExports = class {}"), None),
+        (("module.exports.foo = class {}"), None),
+        (("alert(exports = class {})"), None),
+        (("foo = module.exports = class {}"), None),
     ];
 
     let fail = vec![
-        ("export default function () {}"),
-        ("export default class {}"),
-        ("export default () => {}"),
-        ("export default function * () {}"),
-        ("export default async function () {}"),
-        ("export default async function * () {}"),
-        ("export default async () => {}"),
-        ("export default class {}"),
-        ("export default class extends class {} {}"),
-        ("export default class{}"),
-        ("export default class {}"),
-        ("let Foo, Foo_, foo, foo_
+        (("export default function () {}"), None),
+        (("export default class {}"), None),
+        (("export default () => {}"), None),
+        (("export default function * () {}"), None),
+        (("export default async function () {}"), None),
+        (("export default async function * () {}"), None),
+        (("export default async () => {}"), None),
+        (("export default class {}"), None),
+        (("export default class extends class {} {}"), None),
+        (("export default class{}"), None),
+        (("export default class {}"), None),
+        (
+            ("let Foo, Foo_, foo, foo_
 			export default class {}"),
-        ("let Foo, Foo_, foo, foo_
+            None,
+        ),
+        (
+            ("let Foo, Foo_, foo, foo_
 			export default (class{})"),
-        ("export default (class extends class {} {})"),
-        ("let Exports, Exports_, exports, exports_
+            None,
+        ),
+        (("export default (class extends class {} {})"), None),
+        (
+            ("let Exports, Exports_, exports, exports_
 			exports = class {}"),
-        ("module.exports = class {}"),
-        ("export default function () {}"),
-        ("export default function* () {}"),
-        ("export default async function* () {}"),
-        ("export default async function*() {}"),
-        ("export default async function *() {}"),
-        ("export default async function   *   () {}"),
-        ("export default async function * /* comment */ () {}"),
-        ("export default async function * // comment
+            None,
+        ),
+        (("module.exports = class {}"), None),
+        (("export default function () {}"), None),
+        (("export default function* () {}"), None),
+        (("export default async function* () {}"), None),
+        (("export default async function*() {}"), None),
+        (("export default async function *() {}"), None),
+        (("export default async function   *   () {}"), None),
+        (("export default async function * /* comment */ () {}"), None),
+        (
+            ("export default async function * // comment
 			() {}"),
-        ("let Foo, Foo_, foo, foo_
+            None,
+        ),
+        (
+            ("let Foo, Foo_, foo, foo_
 			export default async function * () {}"),
-        ("let Foo, Foo_, foo, foo_
+            None,
+        ),
+        (
+            ("let Foo, Foo_, foo, foo_
 			export default (async function * () {})"),
-        ("let Exports, Exports_, exports, exports_
+            None,
+        ),
+        (
+            ("let Exports, Exports_, exports, exports_
 			exports = function() {}"),
-        ("module.exports = function() {}"),
-        ("export default () => {}"),
-        ("export default async () => {}"),
-        ("export default () => {};"),
-        ("export default() => {}"),
-        ("export default foo => {}"),
-        ("export default (( () => {} ))"),
-        ("/* comment 1 */ export /* comment 2 */ default /* comment 3 */  () => {}"),
-        ("// comment 1
+            None,
+        ),
+        (("module.exports = function() {}"), None),
+        (("export default () => {}"), None),
+        (("export default async () => {}"), None),
+        (("export default () => {};"), None),
+        (("export default() => {}"), None),
+        (("export default foo => {}"), None),
+        (("export default (( () => {} ))"), None),
+        (("/* comment 1 */ export /* comment 2 */ default /* comment 3 */  () => {}"), None),
+        (
+            ("// comment 1
 			export
 			// comment 2
 			default
 			// comment 3
 			() => {}"),
-        ("let Foo, Foo_, foo, foo_
+            None,
+        ),
+        (
+            ("let Foo, Foo_, foo, foo_
 			export default async () => {}"),
-        ("let Exports, Exports_, exports, exports_
+            None,
+        ),
+        (
+            ("let Exports, Exports_, exports, exports_
 			exports = (( () => {} ))"),
-        ("// comment 1
+            None,
+        ),
+        (
+            ("// comment 1
 			module
 			// comment 2
 			.exports
@@ -218,14 +249,73 @@ fn test() {
 			=
 			// comment 4
 			() => {};"),
-        ("(( exports = (( () => {} )) ))"),
-        ("(( module.exports = (( () => {} )) ))"),
-        ("(( exports = (( () => {} )) ));"),
-        ("(( module.exports = (( () => {} )) ));"),
-        ("@decorator export default class {}"),
-        ("export default @decorator(class {}) class extends class {} {}"),
-        ("module.exports = @decorator(class {}) class extends class {} {}"),
-        ("@decorator @decorator(class {}) export default class {}"),
+            None,
+        ),
+        (("(( exports = (( () => {} )) ))"), None),
+        (("(( module.exports = (( () => {} )) ))"), None),
+        (("(( exports = (( () => {} )) ));"), None),
+        (("(( module.exports = (( () => {} )) ));"), None),
+        (("@decorator export default class {}"), None),
+        (("export default @decorator(class {}) class extends class {} {}"), None),
+        (("module.exports = @decorator(class {}) class extends class {} {}"), None),
+        (("@decorator @decorator(class {}) export default class {}"), None),
+        ("export default function () {}", None),
+        ("export default class {}", None),
+        ("export default () => {}", None),
+        ("export default function * () {}", None),
+        ("export default async function () {}", None),
+        ("export default async function * () {}", None),
+        ("export default async () => {}", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
+        ("", None),
     ];
 
     Tester::new(NoAnonymousDefaultExport::NAME, NoAnonymousDefaultExport::PLUGIN, pass, fail)

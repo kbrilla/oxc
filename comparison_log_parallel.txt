@@ -1,0 +1,72 @@
+=== Comprehensive Rule Test Comparison ===
+
+Found 588 rules to analyze
+
+Using 8 parallel workers
+
+Progress: 10/588 completed (1%)
+Progress: 20/588 completed (3%)
+Progress: 30/588 completed (5%)
+Progress: 40/588 completed (6%)
+Progress: 50/588 completed (8%)
+Progress: 60/588 completed (10%)
+Progress: 70/588 completed (11%)
+Progress: 80/588 completed (13%)
+Progress: 90/588 completed (15%)
+Progress: 100/588 completed (17%)
+Progress: 110/588 completed (18%)
+Progress: 120/588 completed (20%)
+Progress: 130/588 completed (22%)
+Progress: 140/588 completed (23%)
+Progress: 150/588 completed (25%)
+Progress: 160/588 completed (27%)
+Progress: 170/588 completed (28%)
+Progress: 180/588 completed (30%)
+Progress: 190/588 completed (32%)
+Progress: 200/588 completed (34%)
+Progress: 210/588 completed (35%)
+Progress: 220/588 completed (37%)
+Progress: 230/588 completed (39%)
+Progress: 240/588 completed (40%)
+Progress: 250/588 completed (42%)
+Progress: 260/588 completed (44%)
+Progress: 270/588 completed (45%)
+Progress: 280/588 completed (47%)
+Progress: 290/588 completed (49%)
+Progress: 300/588 completed (51%)
+Progress: 310/588 completed (52%)
+Progress: 320/588 completed (54%)
+Progress: 330/588 completed (56%)
+Progress: 340/588 completed (57%)
+Progress: 350/588 completed (59%)
+Progress: 360/588 completed (61%)
+Progress: 370/588 completed (62%)
+Progress: 380/588 completed (64%)
+Progress: 390/588 completed (66%)
+Progress: 400/588 completed (68%)
+Progress: 410/588 completed (69%)
+Progress: 420/588 completed (71%)
+Progress: 430/588 completed (73%)
+Progress: 440/588 completed (74%)
+Progress: 450/588 completed (76%)
+Progress: 460/588 completed (78%)
+Progress: 470/588 completed (79%)
+Progress: 480/588 completed (81%)
+Progress: 490/588 completed (83%)
+Progress: 500/588 completed (85%)
+Progress: 510/588 completed (86%)
+Progress: 520/588 completed (88%)
+Progress: 530/588 completed (90%)
+Progress: 540/588 completed (91%)
+Progress: 550/588 completed (93%)
+Progress: 560/588 completed (95%)
+Progress: 570/588 completed (96%)
+Progress: 580/588 completed (98%)
+
+All 588 rules analyzed!
+
+=== Analysis Complete ===
+Report: generator_test_comparison_report.md
+Data: generator_test_comparison.json
+
+Rules needing attention: 401/588

@@ -1,0 +1,774 @@
+========================================
+FULL UNICORN BATCH REGENERATION
+Started: Tue Dec  2 12:32:51 CET 2025
+========================================
+Creating backup in test_backup_full_20251202_123251...
+Processing 117 rules in batches of 10...
+
+[1/117] [Batch 1:1] Regenerating catch-error-name...
+warning: unused import: `quote::ToTokens`
+ --> tasks/rulegen/src/safe_merge.rs:1:5
+  |
+1 | use quote::ToTokens;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (lib) generated 1 warning (run `cargo fix --lib -p rulegen` to apply 1 suggestion)
+warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 | ...t_snapshot::{TestCase, jest_snapsho...
+     |                 ^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `UNICORN_DOCS_PATH` is never used
+   --> tasks/rulegen/src/main.rs:113:7
+    |
+113 | const UNICORN_DOCS_PATH: &str =
+    |       ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (bin "rulegen") generated 2 warnings (run `cargo fix --bin "rulegen"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 0.45s
+     Running `target/debug/rulegen catch-error-name unicorn`
+🛡️ Running in SAFE MERGE mode (Default) - preserving existing tests
+   (Use --clean-state to overwrite completely)
+✅ Snapshot codegen succeeded!
+📸 Attempting snapshot codegen from: https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test/snapshots/catch-error-name.js.md
+
+thread 'main' (3988702) panicked at tasks/rulegen/src/main.rs:1758:10:
+Failed to download snapshot: StatusCode(404)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+  ✅ Success
+
+[2/117] [Batch 1:2] Regenerating consistent-assert...
+warning: unused import: `quote::ToTokens`
+ --> tasks/rulegen/src/safe_merge.rs:1:5
+  |
+1 | use quote::ToTokens;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (lib) generated 1 warning (run `cargo fix --lib -p rulegen` to apply 1 suggestion)
+warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 | ...t_snapshot::{TestCase, jest_snapsho...
+     |                 ^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `UNICORN_DOCS_PATH` is never used
+   --> tasks/rulegen/src/main.rs:113:7
+    |
+113 | const UNICORN_DOCS_PATH: &str =
+    |       ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (bin "rulegen") generated 2 warnings (run `cargo fix --bin "rulegen"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 0.10s
+     Running `target/debug/rulegen consistent-assert unicorn`
+🛡️ Running in SAFE MERGE mode (Default) - preserving existing tests
+   (Use --clean-state to overwrite completely)
+✅ Snapshot codegen succeeded!
+📸 Attempting snapshot codegen from: https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test/snapshots/consistent-assert.js.md
+   ✅ Downloaded 18821 bytes
+   ✅ Parsed 12 test cases from snapshot!
+   📊 Generated: 0 pass, 12 fail, 0 fix cases
+DEBUG: Context has NO fix_cases
+✅ Merged 11 pass, 14 fail, and 12 fix tests.
+✅ Updated test section in crates/oxc_linter/src/rules/unicorn/consistent_assert.rs
+Formatted rule file
+✅ Test section updated successfully!
+  ✅ Success
+
+[3/117] [Batch 1:3] Regenerating consistent-date-clone...
+warning: unused import: `quote::ToTokens`
+ --> tasks/rulegen/src/safe_merge.rs:1:5
+  |
+1 | use quote::ToTokens;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (lib) generated 1 warning (run `cargo fix --lib -p rulegen` to apply 1 suggestion)
+warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 | ...t_snapshot::{TestCase, jest_snapsho...
+     |                 ^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `UNICORN_DOCS_PATH` is never used
+   --> tasks/rulegen/src/main.rs:113:7
+    |
+113 | const UNICORN_DOCS_PATH: &str =
+    |       ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (bin "rulegen") generated 2 warnings (run `cargo fix --bin "rulegen"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 0.08s
+     Running `target/debug/rulegen consistent-date-clone unicorn`
+🛡️ Running in SAFE MERGE mode (Default) - preserving existing tests
+   (Use --clean-state to overwrite completely)
+✅ Snapshot codegen succeeded!
+📸 Attempting snapshot codegen from: https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test/snapshots/consistent-date-clone.js.md
+   ✅ Downloaded 1833 bytes
+   ✅ Parsed 5 test cases from snapshot!
+   📊 Generated: 0 pass, 5 fail, 0 fix cases
+DEBUG: Context has NO fix_cases
+✅ Merged 13 pass, 5 fail, and 5 fix tests.
+✅ Updated test section in crates/oxc_linter/src/rules/unicorn/consistent_date_clone.rs
+Formatted rule file
+✅ Test section updated successfully!
+  ✅ Success
+
+[4/117] [Batch 1:4] Regenerating consistent-empty-array-spread...
+warning: unused import: `quote::ToTokens`
+ --> tasks/rulegen/src/safe_merge.rs:1:5
+  |
+1 | use quote::ToTokens;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (lib) generated 1 warning (run `cargo fix --lib -p rulegen` to apply 1 suggestion)
+warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 | ...t_snapshot::{TestCase, jest_snapsho...
+     |                 ^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `UNICORN_DOCS_PATH` is never used
+   --> tasks/rulegen/src/main.rs:113:7
+    |
+113 | const UNICORN_DOCS_PATH: &str =
+    |       ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (bin "rulegen") generated 2 warnings (run `cargo fix --bin "rulegen"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 0.19s
+     Running `target/debug/rulegen consistent-empty-array-spread unicorn`
+🛡️ Running in SAFE MERGE mode (Default) - preserving existing tests
+   (Use --clean-state to overwrite completely)
+✅ Snapshot codegen succeeded!
+📸 Attempting snapshot codegen from: https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test/snapshots/consistent-empty-array-spread.js.md
+   ✅ Downloaded 5132 bytes
+   ✅ Parsed 5 test cases from snapshot!
+   📊 Generated: 0 pass, 5 fail, 0 fix cases
+DEBUG: Context has NO fix_cases
+✅ Merged 6 pass, 5 fail, and 6 fix tests.
+✅ Updated test section in crates/oxc_linter/src/rules/unicorn/consistent_empty_array_spread.rs
+Formatted rule file
+✅ Test section updated successfully!
+  ✅ Success
+
+[5/117] [Batch 1:5] Regenerating consistent-existence-index-check...
+warning: unused import: `quote::ToTokens`
+ --> tasks/rulegen/src/safe_merge.rs:1:5
+  |
+1 | use quote::ToTokens;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (lib) generated 1 warning (run `cargo fix --lib -p rulegen` to apply 1 suggestion)
+warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 | ...t_snapshot::{TestCase, jest_snapsho...
+     |                 ^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `UNICORN_DOCS_PATH` is never used
+   --> tasks/rulegen/src/main.rs:113:7
+    |
+113 | const UNICORN_DOCS_PATH: &str =
+    |       ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (bin "rulegen") generated 2 warnings (run `cargo fix --bin "rulegen"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 0.17s
+     Running `target/debug/rulegen consistent-existence-index-check unicorn`
+🛡️ Running in SAFE MERGE mode (Default) - preserving existing tests
+   (Use --clean-state to overwrite completely)
+✅ Snapshot codegen succeeded!
+📸 Attempting snapshot codegen from: https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test/snapshots/consistent-existence-index-check.js.md
+   ✅ Downloaded 9262 bytes
+   ✅ Parsed 12 test cases from snapshot!
+   📊 Generated: 0 pass, 12 fail, 0 fix cases
+DEBUG: Context has NO fix_cases
+✅ Merged 0 pass, 29 fail, and 25 fix tests.
+✅ Updated test section in crates/oxc_linter/src/rules/unicorn/consistent_existence_index_check.rs
+Formatted rule file
+✅ Test section updated successfully!
+  ✅ Success
+
+[6/117] [Batch 1:6] Regenerating consistent-function-scoping...
+warning: unused import: `quote::ToTokens`
+ --> tasks/rulegen/src/safe_merge.rs:1:5
+  |
+1 | use quote::ToTokens;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (lib) generated 1 warning (run `cargo fix --lib -p rulegen` to apply 1 suggestion)
+warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 | ...t_snapshot::{TestCase, jest_snapsho...
+     |                 ^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `UNICORN_DOCS_PATH` is never used
+   --> tasks/rulegen/src/main.rs:113:7
+    |
+113 | const UNICORN_DOCS_PATH: &str =
+    |       ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (bin "rulegen") generated 2 warnings (run `cargo fix --bin "rulegen"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 0.11s
+     Running `target/debug/rulegen consistent-function-scoping unicorn`
+🛡️ Running in SAFE MERGE mode (Default) - preserving existing tests
+   (Use --clean-state to overwrite completely)
+✅ Snapshot codegen succeeded!
+📸 Attempting snapshot codegen from: https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test/snapshots/consistent-function-scoping.js.md
+   ✅ Downloaded 3191 bytes
+   ✅ Parsed 8 test cases from snapshot!
+   📊 Generated: 0 pass, 8 fail, 0 fix cases
+DEBUG: Context has NO fix_cases
+✅ Merged 60 pass, 52 fail, and 0 fix tests.
+✅ Updated test section in crates/oxc_linter/src/rules/unicorn/consistent_function_scoping.rs
+Formatted rule file
+✅ Test section updated successfully!
+  ✅ Success
+
+[7/117] [Batch 1:7] Regenerating empty-brace-spaces...
+warning: unused import: `quote::ToTokens`
+ --> tasks/rulegen/src/safe_merge.rs:1:5
+  |
+1 | use quote::ToTokens;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (lib) generated 1 warning (run `cargo fix --lib -p rulegen` to apply 1 suggestion)
+warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 | ...t_snapshot::{TestCase, jest_snapsho...
+     |                 ^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `UNICORN_DOCS_PATH` is never used
+   --> tasks/rulegen/src/main.rs:113:7
+    |
+113 | const UNICORN_DOCS_PATH: &str =
+    |       ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (bin "rulegen") generated 2 warnings (run `cargo fix --bin "rulegen"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 0.08s
+     Running `target/debug/rulegen empty-brace-spaces unicorn`
+🛡️ Running in SAFE MERGE mode (Default) - preserving existing tests
+   (Use --clean-state to overwrite completely)
+✅ Snapshot codegen succeeded!
+📸 Attempting snapshot codegen from: https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test/snapshots/empty-brace-spaces.js.md
+   ✅ Downloaded 687 bytes
+   ✅ Parsed 1 test cases from snapshot!
+   📊 Generated: 0 pass, 1 fail, 0 fix cases
+DEBUG: Context has NO fix_cases
+✅ Merged 100 pass, 123 fail, and 15 fix tests.
+✅ Updated test section in crates/oxc_linter/src/rules/unicorn/empty_brace_spaces.rs
+Formatted rule file
+✅ Test section updated successfully!
+  ✅ Success
+
+[8/117] [Batch 1:8] Regenerating error-message...
+warning: unused import: `quote::ToTokens`
+ --> tasks/rulegen/src/safe_merge.rs:1:5
+  |
+1 | use quote::ToTokens;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (lib) generated 1 warning (run `cargo fix --lib -p rulegen` to apply 1 suggestion)
+warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 | ...t_snapshot::{TestCase, jest_snapsho...
+     |                 ^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `UNICORN_DOCS_PATH` is never used
+   --> tasks/rulegen/src/main.rs:113:7
+    |
+113 | const UNICORN_DOCS_PATH: &str =
+    |       ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (bin "rulegen") generated 2 warnings (run `cargo fix --bin "rulegen"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 0.09s
+     Running `target/debug/rulegen error-message unicorn`
+🛡️ Running in SAFE MERGE mode (Default) - preserving existing tests
+   (Use --clean-state to overwrite completely)
+✅ Snapshot codegen succeeded!
+📸 Attempting snapshot codegen from: https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test/snapshots/error-message.js.md
+   ✅ Downloaded 16349 bytes
+   ✅ Parsed 51 test cases from snapshot!
+   📊 Generated: 0 pass, 51 fail, 0 fix cases
+DEBUG: Context has NO fix_cases
+✅ Merged 18 pass, 55 fail, and 0 fix tests.
+✅ Updated test section in crates/oxc_linter/src/rules/unicorn/error_message.rs
+Formatted rule file
+✅ Test section updated successfully!
+  ✅ Success
+
+[9/117] [Batch 1:9] Regenerating escape-case...
+warning: unused import: `quote::ToTokens`
+ --> tasks/rulegen/src/safe_merge.rs:1:5
+  |
+1 | use quote::ToTokens;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (lib) generated 1 warning (run `cargo fix --lib -p rulegen` to apply 1 suggestion)
+warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 | ...t_snapshot::{TestCase, jest_snapsho...
+     |                 ^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `UNICORN_DOCS_PATH` is never used
+   --> tasks/rulegen/src/main.rs:113:7
+    |
+113 | const UNICORN_DOCS_PATH: &str =
+    |       ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (bin "rulegen") generated 2 warnings (run `cargo fix --bin "rulegen"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 0.09s
+     Running `target/debug/rulegen escape-case unicorn`
+🛡️ Running in SAFE MERGE mode (Default) - preserving existing tests
+   (Use --clean-state to overwrite completely)
+✅ Snapshot codegen succeeded!
+📸 Attempting snapshot codegen from: https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test/snapshots/escape-case.js.md
+
+thread 'main' (3990376) panicked at tasks/rulegen/src/main.rs:1758:10:
+Failed to download snapshot: StatusCode(404)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+  ✅ Success
+
+[10/117] [Batch 1:10] Regenerating explicit-length-check...
+warning: unused import: `quote::ToTokens`
+ --> tasks/rulegen/src/safe_merge.rs:1:5
+  |
+1 | use quote::ToTokens;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (lib) generated 1 warning (run `cargo fix --lib -p rulegen` to apply 1 suggestion)
+warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 | ...t_snapshot::{TestCase, jest_snapsho...
+     |                 ^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `UNICORN_DOCS_PATH` is never used
+   --> tasks/rulegen/src/main.rs:113:7
+    |
+113 | const UNICORN_DOCS_PATH: &str =
+    |       ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (bin "rulegen") generated 2 warnings (run `cargo fix --bin "rulegen"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 0.08s
+     Running `target/debug/rulegen explicit-length-check unicorn`
+🛡️ Running in SAFE MERGE mode (Default) - preserving existing tests
+   (Use --clean-state to overwrite completely)
+✅ Snapshot codegen succeeded!
+📸 Attempting snapshot codegen from: https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test/snapshots/explicit-length-check.js.md
+   ✅ Downloaded 51348 bytes
+   ✅ Parsed 52 test cases from snapshot!
+   📊 Generated: 0 pass, 52 fail, 0 fix cases
+DEBUG: Context has NO fix_cases
+✅ Merged 27 pass, 60 fail, and 0 fix tests.
+✅ Updated test section in crates/oxc_linter/src/rules/unicorn/explicit_length_check.rs
+Formatted rule file
+✅ Test section updated successfully!
+  ✅ Success
+
+=== BATCH 1 COMPLETE ===
+Progress: 10/117 rules processed
+Success: 10, Failed: 0
+=============================
+
+[11/117] [Batch 2:1] Regenerating filename-case...
+warning: unused import: `quote::ToTokens`
+ --> tasks/rulegen/src/safe_merge.rs:1:5
+  |
+1 | use quote::ToTokens;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (lib) generated 1 warning (run `cargo fix --lib -p rulegen` to apply 1 suggestion)
+warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 | ...t_snapshot::{TestCase, jest_snapsho...
+     |                 ^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `UNICORN_DOCS_PATH` is never used
+   --> tasks/rulegen/src/main.rs:113:7
+    |
+113 | const UNICORN_DOCS_PATH: &str =
+    |       ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (bin "rulegen") generated 2 warnings (run `cargo fix --bin "rulegen"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 0.09s
+     Running `target/debug/rulegen filename-case unicorn`
+🛡️ Running in SAFE MERGE mode (Default) - preserving existing tests
+   (Use --clean-state to overwrite completely)
+✅ Snapshot codegen succeeded!
+📸 Attempting snapshot codegen from: https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test/snapshots/filename-case.js.md
+   ✅ Downloaded 2356 bytes
+   ✅ Parsed 6 test cases from snapshot!
+   📊 Generated: 0 pass, 6 fail, 0 fix cases
+DEBUG: Context has NO fix_cases
+✅ Merged 67 pass, 39 fail, and 0 fix tests.
+✅ Updated test section in crates/oxc_linter/src/rules/unicorn/filename_case.rs
+Formatted rule file
+✅ Test section updated successfully!
+  ✅ Success
+
+[12/117] [Batch 2:2] Regenerating new-for-builtins...
+warning: unused import: `quote::ToTokens`
+ --> tasks/rulegen/src/safe_merge.rs:1:5
+  |
+1 | use quote::ToTokens;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (lib) generated 1 warning (run `cargo fix --lib -p rulegen` to apply 1 suggestion)
+warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 | ...t_snapshot::{TestCase, jest_snapsho...
+     |                 ^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `UNICORN_DOCS_PATH` is never used
+   --> tasks/rulegen/src/main.rs:113:7
+    |
+113 | const UNICORN_DOCS_PATH: &str =
+    |       ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (bin "rulegen") generated 2 warnings (run `cargo fix --bin "rulegen"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 0.09s
+     Running `target/debug/rulegen new-for-builtins unicorn`
+🛡️ Running in SAFE MERGE mode (Default) - preserving existing tests
+   (Use --clean-state to overwrite completely)
+✅ Snapshot codegen succeeded!
+📸 Attempting snapshot codegen from: https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test/snapshots/new-for-builtins.js.md
+   ✅ Downloaded 27406 bytes
+   ✅ Parsed 66 test cases from snapshot!
+   📊 Generated: 0 pass, 66 fail, 0 fix cases
+DEBUG: Context has NO fix_cases
+✅ Merged 39 pass, 110 fail, and 0 fix tests.
+✅ Updated test section in crates/oxc_linter/src/rules/unicorn/new_for_builtins.rs
+Formatted rule file
+✅ Test section updated successfully!
+  ✅ Success
+
+[13/117] [Batch 2:3] Regenerating no-abusive-eslint-disable...
+warning: unused import: `quote::ToTokens`
+ --> tasks/rulegen/src/safe_merge.rs:1:5
+  |
+1 | use quote::ToTokens;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (lib) generated 1 warning (run `cargo fix --lib -p rulegen` to apply 1 suggestion)
+warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 | ...t_snapshot::{TestCase, jest_snapsho...
+     |                 ^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `UNICORN_DOCS_PATH` is never used
+   --> tasks/rulegen/src/main.rs:113:7
+    |
+113 | const UNICORN_DOCS_PATH: &str =
+    |       ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (bin "rulegen") generated 2 warnings (run `cargo fix --bin "rulegen"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 0.09s
+     Running `target/debug/rulegen no-abusive-eslint-disable unicorn`
+🛡️ Running in SAFE MERGE mode (Default) - preserving existing tests
+   (Use --clean-state to overwrite completely)
+✅ Snapshot codegen succeeded!
+📸 Attempting snapshot codegen from: https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test/snapshots/no-abusive-eslint-disable.js.md
+   ✅ Downloaded 2475 bytes
+   ✅ Parsed 7 test cases from snapshot!
+   📊 Generated: 0 pass, 7 fail, 0 fix cases
+DEBUG: Context has NO fix_cases
+✅ Merged 19 pass, 12 fail, and 0 fix tests.
+✅ Updated test section in crates/oxc_linter/src/rules/unicorn/no_abusive_eslint_disable.rs
+Formatted rule file
+✅ Test section updated successfully!
+  ✅ Success
+
+[14/117] [Batch 2:4] Regenerating no-accessor-recursion...
+warning: unused import: `quote::ToTokens`
+ --> tasks/rulegen/src/safe_merge.rs:1:5
+  |
+1 | use quote::ToTokens;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (lib) generated 1 warning (run `cargo fix --lib -p rulegen` to apply 1 suggestion)
+warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 | ...t_snapshot::{TestCase, jest_snapsho...
+     |                 ^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `UNICORN_DOCS_PATH` is never used
+   --> tasks/rulegen/src/main.rs:113:7
+    |
+113 | const UNICORN_DOCS_PATH: &str =
+    |       ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (bin "rulegen") generated 2 warnings (run `cargo fix --bin "rulegen"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 0.08s
+     Running `target/debug/rulegen no-accessor-recursion unicorn`
+🛡️ Running in SAFE MERGE mode (Default) - preserving existing tests
+   (Use --clean-state to overwrite completely)
+✅ Snapshot codegen succeeded!
+📸 Attempting snapshot codegen from: https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test/snapshots/no-accessor-recursion.js.md
+   ✅ Downloaded 10214 bytes
+   ✅ Parsed 19 test cases from snapshot!
+   📊 Generated: 0 pass, 19 fail, 0 fix cases
+DEBUG: Context has NO fix_cases
+✅ Merged 25 pass, 39 fail, and 0 fix tests.
+✅ Updated test section in crates/oxc_linter/src/rules/unicorn/no_accessor_recursion.rs
+Formatted rule file
+✅ Test section updated successfully!
+  ✅ Success
+
+[15/117] [Batch 2:5] Regenerating no-anonymous-default-export...
+warning: unused import: `quote::ToTokens`
+ --> tasks/rulegen/src/safe_merge.rs:1:5
+  |
+1 | use quote::ToTokens;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (lib) generated 1 warning (run `cargo fix --lib -p rulegen` to apply 1 suggestion)
+warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 | ...t_snapshot::{TestCase, jest_snapsho...
+     |                 ^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `UNICORN_DOCS_PATH` is never used
+   --> tasks/rulegen/src/main.rs:113:7
+    |
+113 | const UNICORN_DOCS_PATH: &str =
+    |       ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (bin "rulegen") generated 2 warnings (run `cargo fix --bin "rulegen"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 0.09s
+     Running `target/debug/rulegen no-anonymous-default-export unicorn`
+🛡️ Running in SAFE MERGE mode (Default) - preserving existing tests
+   (Use --clean-state to overwrite completely)
+✅ Snapshot codegen succeeded!
+📸 Attempting snapshot codegen from: https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test/snapshots/no-anonymous-default-export.js.md
+   ✅ Downloaded 25041 bytes
+   ✅ Parsed 57 test cases from snapshot!
+   📊 Generated: 0 pass, 57 fail, 0 fix cases
+DEBUG: Context has NO fix_cases
+✅ Merged 17 pass, 104 fail, and 0 fix tests.
+✅ Updated test section in crates/oxc_linter/src/rules/unicorn/no_anonymous_default_export.rs
+Formatted rule file
+✅ Test section updated successfully!
+  ✅ Success
+
+[16/117] [Batch 2:6] Regenerating no-array-callback-reference...
+warning: unused import: `quote::ToTokens`
+ --> tasks/rulegen/src/safe_merge.rs:1:5
+  |
+1 | use quote::ToTokens;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (lib) generated 1 warning (run `cargo fix --lib -p rulegen` to apply 1 suggestion)
+warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 | ...t_snapshot::{TestCase, jest_snapsho...
+     |                 ^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `UNICORN_DOCS_PATH` is never used
+   --> tasks/rulegen/src/main.rs:113:7
+    |
+113 | const UNICORN_DOCS_PATH: &str =
+    |       ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (bin "rulegen") generated 2 warnings (run `cargo fix --bin "rulegen"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 0.09s
+     Running `target/debug/rulegen no-array-callback-reference unicorn`
+🛡️ Running in SAFE MERGE mode (Default) - preserving existing tests
+   (Use --clean-state to overwrite completely)
+✅ Snapshot codegen succeeded!
+📸 Attempting snapshot codegen from: https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test/snapshots/no-array-callback-reference.js.md
+   ✅ Downloaded 11458 bytes
+   ✅ Parsed 3 test cases from snapshot!
+   📊 Generated: 0 pass, 3 fail, 0 fix cases
+DEBUG: Context has NO fix_cases
+✅ Merged 41 pass, 8 fail, and 0 fix tests.
+✅ Updated test section in crates/oxc_linter/src/rules/unicorn/no_array_callback_reference.rs
+Formatted rule file
+✅ Test section updated successfully!
+  ✅ Success
+
+[17/117] [Batch 2:7] Regenerating no-array-for-each...
+warning: unused import: `quote::ToTokens`
+ --> tasks/rulegen/src/safe_merge.rs:1:5
+  |
+1 | use quote::ToTokens;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (lib) generated 1 warning (run `cargo fix --lib -p rulegen` to apply 1 suggestion)
+warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 | ...t_snapshot::{TestCase, jest_snapsho...
+     |                 ^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `UNICORN_DOCS_PATH` is never used
+   --> tasks/rulegen/src/main.rs:113:7
+    |
+113 | const UNICORN_DOCS_PATH: &str =
+    |       ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (bin "rulegen") generated 2 warnings (run `cargo fix --bin "rulegen"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 0.09s
+     Running `target/debug/rulegen no-array-for-each unicorn`
+🛡️ Running in SAFE MERGE mode (Default) - preserving existing tests
+   (Use --clean-state to overwrite completely)
+✅ Snapshot codegen succeeded!
+📸 Attempting snapshot codegen from: https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test/snapshots/no-array-for-each.js.md
+   ✅ Downloaded 134152 bytes
+   ✅ Parsed 271 test cases from snapshot!
+   📊 Generated: 0 pass, 271 fail, 0 fix cases
+DEBUG: Context has NO fix_cases
+✅ Merged 5 pass, 283 fail, and 0 fix tests.
+✅ Updated test section in crates/oxc_linter/src/rules/unicorn/no_array_for_each.rs
+Formatted rule file
+✅ Test section updated successfully!
+  ✅ Success
+
+[18/117] [Batch 2:8] Regenerating no-array-method-this-argument...
+warning: unused import: `quote::ToTokens`
+ --> tasks/rulegen/src/safe_merge.rs:1:5
+  |
+1 | use quote::ToTokens;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (lib) generated 1 warning (run `cargo fix --lib -p rulegen` to apply 1 suggestion)
+warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 | ...t_snapshot::{TestCase, jest_snapsho...
+     |                 ^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `UNICORN_DOCS_PATH` is never used
+   --> tasks/rulegen/src/main.rs:113:7
+    |
+113 | const UNICORN_DOCS_PATH: &str =
+    |       ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (bin "rulegen") generated 2 warnings (run `cargo fix --bin "rulegen"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 0.15s
+     Running `target/debug/rulegen no-array-method-this-argument unicorn`
+🛡️ Running in SAFE MERGE mode (Default) - preserving existing tests
+   (Use --clean-state to overwrite completely)
+✅ Snapshot codegen succeeded!
+📸 Attempting snapshot codegen from: https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test/snapshots/no-array-method-this-argument.js.md
+   ✅ Downloaded 25994 bytes
+   ✅ Parsed 46 test cases from snapshot!
+   📊 Generated: 0 pass, 46 fail, 0 fix cases
+DEBUG: Context has NO fix_cases
+✅ Merged 51 pass, 46 fail, and 0 fix tests.
+✅ Updated test section in crates/oxc_linter/src/rules/unicorn/no_array_method_this_argument.rs

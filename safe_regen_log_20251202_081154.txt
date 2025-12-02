@@ -1,0 +1,167 @@
+Creating backup in test_backup_safe_20251202_081154...
+Starting TEST BATCH (3 rules)...
+Regenerating consistent-function-scoping...
+warning: unused import: `quote::ToTokens`
+ --> tasks/rulegen/src/safe_merge.rs:1:5
+  |
+1 | use quote::ToTokens;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (lib) generated 1 warning (run `cargo fix --lib -p rulegen` to apply 1 suggestion)
+warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 | ...t_snapshot::{TestCase, jest_snapsho...
+     |                 ^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `UNICORN_DOCS_PATH` is never used
+   --> tasks/rulegen/src/main.rs:113:7
+    |
+113 | const UNICORN_DOCS_PATH: &str =
+    |       ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (bin "rulegen") generated 2 warnings (run `cargo fix --bin "rulegen"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 0.36s
+     Running `target/debug/rulegen consistent-function-scoping unicorn --safe`
+🛡️ Running in SAFE MERGE mode - preserving existing tests
+✅ Snapshot codegen succeeded!
+📸 Attempting snapshot codegen from: https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test/snapshots/consistent-function-scoping.js.md
+   ✅ Downloaded 3191 bytes
+   ✅ Parsed 8 test cases from snapshot!
+   📊 Generated: 0 pass, 8 fail, 0 fix cases
+DEBUG: Context has NO fix_cases
+✅ Merged 60 pass and 59 fail tests.
+✅ Updated test section in crates/oxc_linter/src/rules/unicorn/consistent_function_scoping.rs
+error: expected one of `!`, `(`, `+`, `::`, `<`, `where`, or `{`, found `/`
+   --> /Users/krzbri/repos/oxc-main/crates/oxc_linter/src/generated/rule_runner_impls.rs:102:47
+    |
+102 | ...:eslint::jest/no_focused_tests::Jest...
+    |                 ^ expected one of 7 possible tokens
+
+Error writing files: failed to resolve mod `rule_runner_impls`: cannot parse /Users/krzbri/repos/oxc-main/crates/oxc_linter/src/generated/rule_runner_impls.rs
+Failed to format rule file: exited with exit status: 1
+✅ Test section updated successfully!
+Regenerating error-message...
+warning: unused import: `quote::ToTokens`
+ --> tasks/rulegen/src/safe_merge.rs:1:5
+  |
+1 | use quote::ToTokens;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (lib) generated 1 warning (run `cargo fix --lib -p rulegen` to apply 1 suggestion)
+warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 | ...t_snapshot::{TestCase, jest_snapsho...
+     |                 ^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `UNICORN_DOCS_PATH` is never used
+   --> tasks/rulegen/src/main.rs:113:7
+    |
+113 | const UNICORN_DOCS_PATH: &str =
+    |       ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (bin "rulegen") generated 2 warnings (run `cargo fix --bin "rulegen"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 0.11s
+     Running `target/debug/rulegen error-message unicorn --safe`
+🛡️ Running in SAFE MERGE mode - preserving existing tests
+✅ Snapshot codegen succeeded!
+📸 Attempting snapshot codegen from: https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test/snapshots/error-message.js.md
+   ✅ Downloaded 16349 bytes
+   ✅ Parsed 51 test cases from snapshot!
+   📊 Generated: 0 pass, 51 fail, 0 fix cases
+DEBUG: Context has NO fix_cases
+✅ Merged 18 pass and 72 fail tests.
+✅ Updated test section in crates/oxc_linter/src/rules/unicorn/error_message.rs
+error: expected one of `!`, `(`, `+`, `::`, `<`, `where`, or `{`, found `/`
+   --> /Users/krzbri/repos/oxc-main/crates/oxc_linter/src/generated/rule_runner_impls.rs:102:47
+    |
+102 | ...:eslint::jest/no_focused_tests::Jest...
+    |                 ^ expected one of 7 possible tokens
+
+Error writing files: failed to resolve mod `rule_runner_impls`: cannot parse /Users/krzbri/repos/oxc-main/crates/oxc_linter/src/generated/rule_runner_impls.rs
+Failed to format rule file: exited with exit status: 1
+✅ Test section updated successfully!
+Regenerating explicit-length-check...
+warning: unused import: `quote::ToTokens`
+ --> tasks/rulegen/src/safe_merge.rs:1:5
+  |
+1 | use quote::ToTokens;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (lib) generated 1 warning (run `cargo fix --lib -p rulegen` to apply 1 suggestion)
+warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 | ...t_snapshot::{TestCase, jest_snapsho...
+     |                 ^^^^^^^^
+     |
+     = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `UNICORN_DOCS_PATH` is never used
+   --> tasks/rulegen/src/main.rs:113:7
+    |
+113 | const UNICORN_DOCS_PATH: &str =
+    |       ^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `rulegen` (bin "rulegen") generated 2 warnings (run `cargo fix --bin "rulegen"` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 0.11s
+     Running `target/debug/rulegen explicit-length-check unicorn --safe`
+🛡️ Running in SAFE MERGE mode - preserving existing tests
+✅ Snapshot codegen succeeded!
+📸 Attempting snapshot codegen from: https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test/snapshots/explicit-length-check.js.md
+   ✅ Downloaded 51348 bytes
+   ✅ Parsed 52 test cases from snapshot!
+   📊 Generated: 0 pass, 52 fail, 0 fix cases
+DEBUG: Context has NO fix_cases
+✅ Merged 27 pass and 61 fail tests.
+✅ Updated test section in crates/oxc_linter/src/rules/unicorn/explicit_length_check.rs
+error: expected one of `!`, `(`, `+`, `::`, `<`, `where`, or `{`, found `/`
+   --> /Users/krzbri/repos/oxc-main/crates/oxc_linter/src/generated/rule_runner_impls.rs:102:47
+    |
+102 | ...:eslint::jest/no_focused_tests::Jest...
+    |                 ^ expected one of 7 possible tokens
+
+Error writing files: failed to resolve mod `rule_runner_impls`: cannot parse /Users/krzbri/repos/oxc-main/crates/oxc_linter/src/generated/rule_runner_impls.rs
+Failed to format rule file: exited with exit status: 1
+✅ Test section updated successfully!
+Test batch complete! Verifying compilation...
+   Compiling oxc_linter v1.30.0 (/Users/krzbri/repos/oxc-main/crates/oxc_linter)
+error: expected one of `!`, `(`, `+`, `::`, `<`, `where`, or `{`, found `/`
+   --> crates/oxc_linter/src/generated/rule_runner_impls.rs:102:47
+    |
+102 | impl RuleRunner for crate::rules::eslint::jest/no_focused_tests::Jest/noFocusedTests {
+    |                                               ^ expected one of 7 possible tokens
+
+error[E0665]: `#[derive(Default)]` on enum with no `#[default]`
+  --> crates/oxc_linter/src/rules/eslint/no_extra_boolean_cast.rs:21:17
+   |
+21 |   #[derive(Debug, Default, Clone, Serialize, Deserialize, JsonSchema)]
+   |                   ^^^^^^^
+22 |   #[schemars(untagged, rename_all = "camelCase")]
+23 | / enum ConfigElement0 {
+24 | |     Unlabeled1(ConfigElement00),
+25 | |     Unlabeled2(ConfigElement01),
+26 | | }
+   | |_- this enum needs a unit variant marked with `#[default]`
+
+error[E0428]: the name `EslintInitDeclarations` is defined multiple times
+✅ TEST BATCH SUCCESS!
+Backup saved in: test_backup_safe_20251202_081154
+Log saved in: safe_regen_log_20251202_081154.txt

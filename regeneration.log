@@ -1,0 +1,193 @@
+🚀 Starting Unicorn and Regexp Test Regeneration
+
+📊 Found 117 unicorn rules
+📊 Found 0 regexp rules
+
+💾 Creating backups...
+✅ Backed up 117 unicorn files to /Users/krzbri/repos/oxc-main/test_backup/unicorn
+✅ Backed up 0 regexp files to /Users/krzbri/repos/oxc-main/test_backup/regexp
+
+🔄 Regenerating Unicorn rules...
+  [1/117] catch-error-name... ❌ (warning: unused import: `TestCase`
+    --> tasks/r)
+  [2/117] consistent-assert... ✅
+  [3/117] consistent-date-clone... ✅
+  [4/117] consistent-empty-array-spread... ✅
+  [5/117] consistent-existence-index-check... ✅
+  [6/117] consistent-function-scoping... ✅
+  [7/117] empty-brace-spaces... ✅
+  [8/117] error-message... ✅
+  [9/117] escape-case... ❌ (warning: unused import: `TestCase`
+    --> tasks/r)
+  [10/117] explicit-length-check... ✅
+  [11/117] filename-case... ✅
+  [12/117] new-for-builtins... ✅
+  [13/117] no-abusive-eslint-disable... ✅
+  [14/117] no-accessor-recursion... ✅
+  [15/117] no-anonymous-default-export... ✅
+  [16/117] no-array-callback-reference... ✅
+  [17/117] no-array-for-each... ✅
+  [18/117] no-array-method-this-argument... ✅
+  [19/117] no-array-reduce... ❌ (warning: unused import: `TestCase`
+    --> tasks/r)
+  [20/117] no-array-reverse... ✅
+  [21/117] no-array-sort... ✅
+  [22/117] no-await-expression-member... ✅
+  [23/117] no-await-in-promise-methods... ✅
+  [24/117] no-console-spaces... ✅
+  [25/117] no-document-cookie... ✅
+  [26/117] no-empty-file... ✅
+  [27/117] no-hex-escape... ✅
+  [28/117] no-instanceof-array... ❌ (warning: unused import: `TestCase`
+    --> tasks/r)
+  [29/117] no-instanceof-builtins... ✅
+  [30/117] no-invalid-fetch-options... ✅
+  [31/117] no-invalid-remove-event-listener... ✅
+  [32/117] no-length-as-slice-end... ❌ (warning: unused import: `TestCase`
+    --> tasks/r)
+  [33/117] no-lonely-if... ✅
+  [34/117] no-magic-array-flat-depth... ✅
+  [35/117] no-negation-in-equality-check... ✅
+  [36/117] no-nested-ternary... ✅
+  [37/117] no-new-array... ✅
+  [38/117] no-new-buffer... ✅
+  [39/117] no-null... ✅
+  [40/117] no-object-as-default-parameter... ✅
+  [41/117] no-process-exit... ✅
+  [42/117] no-single-promise-in-promise-methods... ✅
+  [43/117] no-static-only-class... ✅
+  [44/117] no-thenable... ✅
+  [45/117] no-this-assignment... ✅
+  [46/117] no-typeof-undefined... ✅
+  [47/117] no-unnecessary-array-flat-depth... ✅
+  [48/117] no-unnecessary-array-splice-count... ✅
+  [49/117] no-unnecessary-await... ✅
+  [50/117] no-unnecessary-slice-end... ✅
+  [51/117] no-unreadable-array-destructuring... ✅
+  [52/117] no-unreadable-iife... ✅
+  [53/117] no-useless-collection-argument... ✅
+  [54/117] no-useless-error-capture-stack-trace... ✅
+  [55/117] no-useless-fallback-in-spread... ✅
+  [56/117] no-useless-length-check... ✅
+  [57/117] no-useless-promise-resolve-reject... ❌ (warning: unused import: `TestCase`
+    --> tasks/r)
+  [58/117] no-useless-switch-case... ✅
+  [59/117] no-useless-undefined... ✅
+  [60/117] no-zero-fractions... ✅
+  [61/117] number-literal-case... ✅
+  [62/117] numeric-separators-style... ✅
+  [63/117] prefer-add-event-listener... ✅
+  [64/117] prefer-array-find... ❌ (warning: unused import: `TestCase`
+    --> tasks/r)
+  [65/117] prefer-array-flat... ✅
+  [66/117] prefer-array-flat-map... ✅
+  [67/117] prefer-array-index-of... ✅
+  [68/117] prefer-array-some... ✅
+  [69/117] prefer-at... ✅
+  [70/117] prefer-bigint-literals... ✅
+  [71/117] prefer-blob-reading-methods... ✅
+  [72/117] prefer-class-fields... ✅
+  [73/117] prefer-classlist-toggle... ✅
+  [74/117] prefer-code-point... ✅
+  [75/117] prefer-date-now... ✅
+  [76/117] prefer-dom-node-append... ❌ (warning: unused import: `TestCase`
+    --> tasks/r)
+  [77/117] prefer-dom-node-dataset... ✅
+  [78/117] prefer-dom-node-remove... ✅
+  [79/117] prefer-dom-node-text-content... ✅
+  [80/117] prefer-event-target... ✅
+  [81/117] prefer-global-this... ✅
+  [82/117] prefer-includes... ✅
+  [83/117] prefer-logical-operator-over-ternary... ✅
+  [84/117] prefer-math-min-max... ✅
+  [85/117] prefer-math-trunc... ✅
+  [86/117] prefer-modern-dom-apis... ❌ (warning: unused import: `TestCase`
+    --> tasks/r)
+  [87/117] prefer-modern-math-apis... ✅
+  [88/117] prefer-native-coercion-functions... ✅
+  [89/117] prefer-negative-index... ✅
+  [90/117] prefer-node-protocol... ✅
+  [91/117] prefer-number-properties... ✅
+  [92/117] prefer-object-from-entries... ✅
+  [93/117] prefer-optional-catch-binding... ✅
+  [94/117] prefer-prototype-methods... ✅
+  [95/117] prefer-query-selector... ✅
+  [96/117] prefer-reflect-apply... ❌ (warning: unused import: `TestCase`
+    --> tasks/r)
+  [97/117] prefer-regexp-test... ✅
+  [98/117] prefer-response-static-json... ✅
+  [99/117] prefer-set-has... ✅
+  [100/117] prefer-set-size... ✅
+  [101/117] prefer-spread... ✅
+  [102/117] prefer-string-raw... ✅
+  [103/117] prefer-string-replace-all... ✅
+  [104/117] prefer-string-slice... ✅
+  [105/117] prefer-string-starts-ends-with... ✅
+  [106/117] prefer-string-trim-start-end... ✅
+  [107/117] prefer-structured-clone... ✅
+  [108/117] prefer-switch... ✅
+  [109/117] prefer-top-level-await... ✅
+  [110/117] prefer-type-error... ✅
+  [111/117] require-array-join-separator... ✅
+  [112/117] require-module-specifiers... ✅
+  [113/117] require-number-to-fixed-digits-argument... ✅
+  [114/117] require-post-message-target-origin... ✅
+  [115/117] switch-case-braces... ✅
+  [116/117] text-encoding-identifier-case... ✅
+  [117/117] throw-new-error... ✅
+
+🔄 Regenerating Regexp rules...
+
+📝 Creating diff reports...
+✅ Diff report saved to: /Users/krzbri/repos/oxc-main/test_regeneration_diff.txt
+
+📊 SUMMARY
+  Unicorn: 107/117 successful
+  Regexp:  0/0 successful
+
+❌ FAILURES:
+  unicorn/catch-error-name: warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 |     use r
+  unicorn/escape-case: warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 |     use r
+  unicorn/no-array-reduce: warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 |     use r
+  unicorn/no-instanceof-array: warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 |     use r
+  unicorn/no-length-as-slice-end: warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 |     use r
+  unicorn/no-useless-promise-resolve-reject: warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 |     use r
+  unicorn/prefer-array-find: warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 |     use r
+  unicorn/prefer-dom-node-append: warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 |     use r
+  unicorn/prefer-modern-dom-apis: warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 |     use r
+  unicorn/prefer-reflect-apply: warning: unused import: `TestCase`
+    --> tasks/rulegen/src/main.rs:1891:34
+     |
+1891 |     use r
+
+💾 Backup directory: /Users/krzbri/repos/oxc-main/test_backup
+📝 Diff report: /Users/krzbri/repos/oxc-main/test_regeneration_diff.txt
+
+✨ Done!

@@ -152,6 +152,66 @@ fn test() {
         ("new AggregateError(errors, {})", None),
         ("new AggregateError(errors, {foo})", None),
         ("const error = new AggregateError;", None),
+        (r#"throw new Error(\`\`)"#, None),
+        (
+            "const err = new Error();
+			throw err;",
+            None,
+        ),
+        (
+            "let err = 1;
+			err = new Error();
+			throw err;",
+            None,
+        ),
+        (
+            "let err = new Error();
+			err = 1;
+			throw err;",
+            None,
+        ),
+        (
+            "const errorMessage = Object.freeze({errorMessage: 1}).errorMessage;
+			throw new Error(errorMessage)",
+            None,
+        ),
+        ("throw new Error([0][0])", None),
+        ("throw new Error({foo: 0}.foo)", None),
+        ("throw new Error(lineNumber=2)", None),
+        ("throw Object.assign(new Error(), {foo})", None),
+        (r#"new AggregateError(errors, "")"#, None),
+        (r#"new AggregateError(errors, \`\`)"#, None),
+        (r#"new AggregateError(errors, "", extraArgument)"#, None),
+        (
+            "const errorMessage = Object.freeze({errorMessage: 1}).errorMessage;
+			throw new AggregateError(errors, errorMessage)",
+            None,
+        ),
+        ("new AggregateError(errors, [0][0])", None),
+        ("new AggregateError(errors, {foo: 0}.foo)", None),
+        ("new AggregateError(errors, lineNumber=2)", None),
+        ("new SuppressedError(error, suppressed,)", None),
+        ("new SuppressedError(error,)", None),
+        ("new SuppressedError()", None),
+        ("SuppressedError(error, suppressed,)", None),
+        ("SuppressedError(error,)", None),
+        ("SuppressedError()", None),
+        (r#"new SuppressedError(error, suppressed, "")"#, None),
+        (r#"new SuppressedError(error, suppressed, \`\`)"#, None),
+        (r#"new SuppressedError(error, suppressed, "", options)"#, None),
+        (
+            "const errorMessage = Object.freeze({errorMessage: 1}).errorMessage;
+			throw new SuppressedError(error, suppressed, errorMessage)",
+            None,
+        ),
+        ("new SuppressedError(error, suppressed, [])", None),
+        ("new SuppressedError(error, suppressed, [foo])", None),
+        ("new SuppressedError(error, suppressed, [0][0])", None),
+        ("new SuppressedError(error, suppressed, {})", None),
+        ("new SuppressedError(error, suppressed, {foo})", None),
+        ("new SuppressedError(error, suppressed, {foo: 0}.foo)", None),
+        ("new SuppressedError(error, suppressed, lineNumber=2)", None),
+        ("const error = new SuppressedError;", None),
     ];
 
     Tester::new(ErrorMessage::NAME, ErrorMessage::PLUGIN, pass, fail).test_and_snapshot();

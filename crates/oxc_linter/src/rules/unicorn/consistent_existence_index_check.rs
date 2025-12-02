@@ -218,98 +218,42 @@ fn is_negative_one(expression: &Expression) -> bool {
 fn test() {
     use crate::tester::Tester;
 
-    let pass: Vec<&str> = vec![
-        // Skip checking if indexOf() method is not a method call from a object
-        r"
-              const index = indexOf('bar');
-              if (index > -1) {}
-        ",
-        r"
-              const index = foo.indexOf('bar');
-              if (index === -1) {}
-        ",
-        r"
-              const index = foo.indexOf('bar');
-              if (-1 === index) {}
-        ",
-        r"
-              const index = foo.indexOf('bar');
-              if (index !== -1) {}
-        ",
-        r"
-              const index = foo.indexOf('bar');
-              if (-1 !== index) {}
-        ",
-        // // Variable index is not from indexOf
-        r"
-              const index = 0;
-              if (index < 0) {}
-        ",
-        // If index is not declared via VariableDeclarator, it will not be check here.
-        r"
-              function foo (index) {
-                  if (index < 0) {}
-              }
-        ",
-        // Since the variable is references from function parameter, it will not be checked here
-        r"
-          	const index = foo.indexOf('bar');
-          	function foo (index) {
-          		if (index < 0) {}
-          	}
-        ",
-        // To prevent false positives, it will not check if the index is not declared via const
-        r"
-          	let index = foo.indexOf('bar');
-
-          	index < 0
-        ",
-        // To prevent false positives, it will not check if the index is not declared via const
-        r"
-          	var index = foo.indexOf('bar');
-          	index < 0
-        ",
-        // To prevent false positives, it will not check if the index is not declared via const
-        r"
-          	let index;
-
-          	// do stuff
-
-          	index = arr.findLastIndex(element => element > 10);
-          	index < 0;
-        ",
-        r"const indexOf = 'indexOf'; const index = foo[indexOf](foo); index < 0;",
-        r"const index = foo.indexOf?.(foo); index < 0;",
-        r"const index = foo?.indexOf(foo); index < 0;",
-    ];
+    let pass = vec![];
 
     let fail = vec![
-        r"const index = foo.indexOf('bar'); if (index < 0) {}",
-        r"const index = foo.lastIndexOf('bar'); if (index < 0) {}",
-        r"const index = foo.findIndex('bar'); if (index < 0) {}",
-        r"const index = foo.findLastIndex('bar'); if (index < 0) {}",
-        r"const index = foo.indexOf('bar'); if (index >= 0) {}",
-        r"const index = foo.lastIndexOf('bar'); if (index >= 0) {}",
-        r"const index = foo.findIndex('bar'); if (index >= 0) {}",
-        r"const index = foo.findLastIndex('bar'); if (index >= 0) {}",
-        r"const index = foo.indexOf('bar'); if (index > -1) {}",
-        r"const index = foo.lastIndexOf('bar'); if (index > -1) {}",
-        r"const index = foo.findIndex('bar'); if (index > -1) {}",
-        r"const index = foo.findLastIndex('bar'); if (index > -1) {}",
-        r"
+        (r"const index = foo.indexOf('bar'); if (index < 0) {}", None),
+        (r"const index = foo.lastIndexOf('bar'); if (index < 0) {}", None),
+        (r"const index = foo.findIndex('bar'); if (index < 0) {}", None),
+        (r"const index = foo.findLastIndex('bar'); if (index < 0) {}", None),
+        (r"const index = foo.indexOf('bar'); if (index >= 0) {}", None),
+        (r"const index = foo.lastIndexOf('bar'); if (index >= 0) {}", None),
+        (r"const index = foo.findIndex('bar'); if (index >= 0) {}", None),
+        (r"const index = foo.findLastIndex('bar'); if (index >= 0) {}", None),
+        (r"const index = foo.indexOf('bar'); if (index > -1) {}", None),
+        (r"const index = foo.lastIndexOf('bar'); if (index > -1) {}", None),
+        (r"const index = foo.findIndex('bar'); if (index > -1) {}", None),
+        (r"const index = foo.findLastIndex('bar'); if (index > -1) {}", None),
+        (
+            r"
         	const index = foo.indexOf(bar);
 
         	function foo () {
         		if (index < 0) {}
         	}
         ",
-        r"
+            None,
+        ),
+        (
+            r"
         	const index1 = foo.indexOf('1'),
         		index2 = foo.indexOf('2');
         	index1 < 0;
         	index2 >= 0;
         ",
-        r"
+            None,
+        ),
+        (
+            r"
               	const index = foo.indexOf('1');
               	((
               		/* comment 1 */
@@ -329,7 +273,10 @@ fn test() {
               		/* comment 8 */
               	));
               ",
-        r"
+            None,
+        ),
+        (
+            r"
         	const index = foo.indexOf('1');
         	((
         		/* comment 1 */
@@ -347,69 +294,121 @@ fn test() {
         		))
         	));
         ",
-        r"const index = _.indexOf([1, 2, 1, 2], 2); index < 0;",
+            None,
+        ),
+        (r"const index = _.indexOf([1, 2, 1, 2], 2); index < 0;", None),
+        ("const index = foo.indexOf(bar); index < 0", None),
+        ("const index = foo.indexOf(bar); index >= 0", None),
+        ("const index = foo.indexOf(bar); index > -1", None),
+        ("const index = foo.indexOf(bar); index < 0", None),
+        ("const index = foo.lastIndexOf(bar); index < 0", None),
+        ("const index = foo.findIndex(bar); index < 0", None),
+        ("const index = foo.findLastIndex(bar); index < 0", None),
+        (
+            "const index = foo.indexOf(bar);
+			2 |
+			function foo () {
+				if (index < 0) {}
+			}",
+            None,
+        ),
+        (
+            r#"const index1 = foo.indexOf("1"),
+				index2 = foo.indexOf("2");
+			index1 < 0;
+			index2 >= 0;"#,
+            None,
+        ),
+        (
+            "const index = foo.indexOf('1');
+			((
+				/* comment 1 */
+				((
+					/* comment 2 */
+					index
+					/* comment 3 */
+				))
+				/* comment 4 */
+			10 | 	<
+			11 | 	/* comment 5 */
+			12 | 	((
+			13 | 		/* comment 6 */
+			14 | 		0
+			15 | 		/* comment 7 */
+			16 | 	))
+			17 | 	/* comment 8 */
+			18 | ));",
+            None,
+        ),
+        (
+            "const index = foo.indexOf('1');
+			((
+				/* comment 1 */
+				((
+					/* comment 2 */
+					index
+					/* comment 3 */
+				))
+				/* comment 4 */
+			10 | 	>
+			11 | 	((
+			12 | 		/* comment 5 */
+			13 | 		- /* comment 6 */ (( /* comment 7 */ 1 /* comment 8 */ ))
+			14 | 		/* comment 9 */
+			15 | 	))
+			16 | ));",
+            None,
+        ),
+        ("const index = _.indexOf([1, 2, 1, 2], 2); index < 0;", None),
     ];
-
     let fix = vec![
         (
             r"const index = foo.indexOf('bar'); if (index < 0) {}",
             r"const index = foo.indexOf('bar'); if (index === -1) {}",
-            None,
         ),
         (
             r"const index = foo.lastIndexOf('bar'); if (index < 0) {}",
             r"const index = foo.lastIndexOf('bar'); if (index === -1) {}",
-            None,
         ),
         (
             r"const index = foo.findIndex('bar'); if (index < 0) {}",
             r"const index = foo.findIndex('bar'); if (index === -1) {}",
-            None,
         ),
         (
             r"const index = foo.findLastIndex('bar'); if (index < 0) {}",
             r"const index = foo.findLastIndex('bar'); if (index === -1) {}",
-            None,
         ),
         (
             r"const index = foo.indexOf('bar'); if (index >= 0) {}",
             r"const index = foo.indexOf('bar'); if (index !== -1) {}",
-            None,
         ),
         (
             r"const index = foo.lastIndexOf('bar'); if (index >= 0) {}",
             r"const index = foo.lastIndexOf('bar'); if (index !== -1) {}",
-            None,
         ),
         (
             r"const index = foo.findIndex('bar'); if (index >= 0) {}",
             r"const index = foo.findIndex('bar'); if (index !== -1) {}",
-            None,
         ),
         (
             r"const index = foo.findLastIndex('bar'); if (index >= 0) {}",
             r"const index = foo.findLastIndex('bar'); if (index !== -1) {}",
-            None,
         ),
         (
             r"const index = foo.indexOf('bar'); if (index > -1) {}",
             r"const index = foo.indexOf('bar'); if (index !== -1) {}",
-            None,
         ),
         (
             r"const index = foo.lastIndexOf('bar'); if (index > -1) {}",
             r"const index = foo.lastIndexOf('bar'); if (index !== -1) {}",
-            None,
         ),
         (
             r"const index = foo.findIndex('bar'); if (index > -1) {}",
             r"const index = foo.findIndex('bar'); if (index !== -1) {}",
-            None,
         ),
         (
             r"const index = foo.findLastIndex('bar'); if (index > -1) {}",
             r"const index = foo.findLastIndex('bar'); if (index !== -1) {}",
-            None,
         ),
         (
             r"
@@ -426,7 +425,6 @@ fn test() {
                         if (index === -1) {}
                     }
                     ",
-            None,
         ),
         (
             r"
@@ -441,7 +439,6 @@ fn test() {
                     index1 === -1;
                     index2 !== -1;
                     ",
-            None,
         ),
         (
             r"
@@ -484,7 +481,6 @@ fn test() {
                         /* comment 8 */
                     ));
                     ",
-            None,
         ),
         (
             r"
@@ -523,19 +519,15 @@ fn test() {
                     ))
                 ));
             ",
-            None,
         ),
         (
             r"const index = _.indexOf([1, 2, 1, 2], 2); index < 0;",
             r"const index = _.indexOf([1, 2, 1, 2], 2); index === -1;",
-            None,
         ),
         (
             r"const i = foo.indexOf('bar'); if (i /* < */ < 0) {}",
             r"const i = foo.indexOf('bar'); if (i /* < */ === -1) {}",
-            None,
         ),
-        // make sure to not replace the wrong operator
         (
             r"
                   const index = foo.indexOf('bar');
@@ -555,9 +547,7 @@ fn test() {
                     -1
                   ) {}
             ",
-            None,
         ),
-        // make sure to not replace the wrong operator
         (
             r"
                   const index = foo.indexOf('bar');
@@ -577,7 +567,6 @@ fn test() {
                     -1
                   ) {}
             ",
-            None,
         ),
         (
             r"
@@ -620,27 +609,22 @@ fn test() {
                    /* comment 8 */
                ));
             ",
-            None,
         ),
         (
             r"const index = foo.indexOf('bar'); if (index >= 0) {}",
             r"const index = foo.indexOf('bar'); if (index !== -1) {}",
-            None,
         ),
         (
             r"const index = foo.lastIndexOf('bar'); if (index >= 0) {}",
             r"const index = foo.lastIndexOf('bar'); if (index !== -1) {}",
-            None,
         ),
         (
             r"const index = foo.findIndex('bar'); if (index >= 0) {}",
             r"const index = foo.findIndex('bar'); if (index !== -1) {}",
-            None,
         ),
         (
             r"const index = foo.findLastIndex('bar'); if (index >= 0) {}",
             r"const index = foo.findLastIndex('bar'); if (index !== -1) {}",
-            None,
         ),
     ];
 

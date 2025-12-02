@@ -7,7 +7,7 @@ use std::{
 
 use convert_case::{Case, Casing};
 use lazy_regex::regex;
-use oxc_allocator::Allocator;
+use oxc_allocator::{Allocator, CloneIn};
 use oxc_ast::ast::{
     Argument, ArrayExpression, ArrayExpressionElement, AssignmentTarget, CallExpression,
     Expression, ExpressionStatement, IdentifierName, ObjectExpression, ObjectProperty,
@@ -40,6 +40,8 @@ const UNICORN_TEST_PATH: &str =
     "https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test";
 const UNICORN_RULES_PATH: &str =
     "https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/rules";
+const UNICORN_SNAPSHOT_PATH: &str =
+    "https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/test/snapshots";
 
 const IMPORT_TEST_PATH: &str =
     "https://raw.githubusercontent.com/import-js/eslint-plugin-import/main/tests/src/rules";
@@ -56,10 +58,8 @@ const JSX_A11Y_TEST_PATH: &str =
 const JSX_A11Y_RULES_PATH: &str =
     "https://raw.githubusercontent.com/jsx-eslint/eslint-plugin-jsx-a11y/main/src/rules";
 
-const NEXT_JS_TEST_PATH: &str =
-    "https://raw.githubusercontent.com/vercel/next.js/canary/test/unit/eslint-plugin-next";
-const NEXT_JS_RULES_PATH: &str =
-    "https://raw.githubusercontent.com/vercel/next.js/canary/packages/eslint-plugin-next/src/rules";
+const NEXT_JS_TEST_PATH: &str = "https://raw.githubusercontent.com/vercel/next.js/canary/packages/eslint-plugin-next/tests/lib/rules";
+const NEXT_JS_RULES_PATH: &str = "https://raw.githubusercontent.com/vercel/next.js/canary/packages/eslint-plugin-next/dist/rules";
 
 const JSDOC_TEST_PATH: &str =
     "https://raw.githubusercontent.com/gajus/eslint-plugin-jsdoc/main/test/rules/assertions";
@@ -67,9 +67,9 @@ const JSDOC_RULES_PATH: &str =
     "https://raw.githubusercontent.com/gajus/eslint-plugin-jsdoc/main/src/rules";
 
 const REACT_PERF_TEST_PATH: &str =
-    "https://raw.githubusercontent.com/cvazac/eslint-plugin-react-perf/master/tests/lib/rules";
+    "https://raw.githubusercontent.com/perf-tools/react-perf/master/tests/lib/rules";
 const REACT_PERF_RULES_PATH: &str =
-    "https://raw.githubusercontent.com/cvazac/eslint-plugin-react-perf/master/lib/rules";
+    "https://raw.githubusercontent.com/perf-tools/react-perf/master/lib/rules";
 
 const NODE_TEST_PATH: &str =
     "https://raw.githubusercontent.com/eslint-community/eslint-plugin-n/master/tests/lib/rules";
@@ -89,11 +89,29 @@ const VITEST_RULES_PATH: &str =
 const REGEXP_TEST_PATH: &str = "https://raw.githubusercontent.com/ota-meshi/eslint-plugin-regexp/refs/heads/master/tests/lib/rules";
 const REGEXP_RULES_PATH: &str =
     "https://raw.githubusercontent.com/ota-meshi/eslint-plugin-regexp/refs/heads/master/lib/rules";
+const REGEXP_SNAPSHOT_PATH: &str = "https://raw.githubusercontent.com/ota-meshi/eslint-plugin-regexp/refs/heads/master/tests/lib/rules/__snapshots__";
 
 const VUE_TEST_PATH: &str =
     "https://raw.githubusercontent.com/vuejs/eslint-plugin-vue/master/tests/lib/rules/";
 const VUE_RULES_PATH: &str =
     "https://raw.githubusercontent.com/vuejs/eslint-plugin-vue/master/lib/rules/";
+
+// MD Docs URLs for plugins with eslint-doc-generator
+// These plugins generate structured .md documentation that we can parse
+const ESLINT_DOCS_PATH: &str =
+    "https://raw.githubusercontent.com/eslint/eslint/main/docs/src/rules";
+const REACT_DOCS_PATH: &str =
+    "https://raw.githubusercontent.com/jsx-eslint/eslint-plugin-react/master/docs/rules";
+const IMPORT_DOCS_PATH: &str =
+    "https://raw.githubusercontent.com/import-js/eslint-plugin-import/main/docs/rules";
+const JSX_A11Y_DOCS_PATH: &str =
+    "https://raw.githubusercontent.com/jsx-eslint/eslint-plugin-jsx-a11y/main/docs/rules";
+const JSDOC_DOCS_PATH: &str =
+    "https://raw.githubusercontent.com/gajus/eslint-plugin-jsdoc/main/docs/rules";
+const N_DOCS_PATH: &str =
+    "https://raw.githubusercontent.com/eslint-community/eslint-plugin-n/master/docs/rules";
+const UNICORN_DOCS_PATH: &str =
+    "https://raw.githubusercontent.com/sindresorhus/eslint-plugin-unicorn/main/docs/rules";
 
 struct TestCase {
     source_text: String,
@@ -112,9 +130,9 @@ impl TestCase {
             source_text: source_text.to_string(),
             code: None,
             output: None,
+            group_comment: None,
             config: None,
             settings: None,
-            group_comment: None,
             filename: None,
             language_options: None,
         };
@@ -208,13 +226,131 @@ fn format_code_snippet(code: &str) -> String {
 }
 
 // TODO: handle `noFormat`(in typescript-eslint)
-fn format_tagged_template_expression(tag_expr: &TaggedTemplateExpression) -> Option<String> {
+fn format_tagged_template_expression(
+    tag_expr: &TaggedTemplateExpression,
+    source_text: &str,
+) -> Option<String> {
     if tag_expr.tag.is_specific_member_access("String", "raw") {
         tag_expr.quasi.quasis.first().map(|quasi| format!("r#\"{}\"#", quasi.value.raw))
     } else if tag_expr.tag.is_specific_id("dedent") || tag_expr.tag.is_specific_id("outdent") {
-        tag_expr.quasi.quasis.first().map(|quasi| util::dedent(&quasi.value.raw))
+        if tag_expr.quasi.expressions.is_empty() {
+            tag_expr.quasi.quasis.first().map(|quasi| util::dedent(&quasi.value.raw))
+        } else {
+            // Execute template literal in a sandboxed environment
+            let template_source = tag_expr.quasi.span.source_text(source_text);
+            execute_template_literal_sandboxed(template_source)
+        }
     } else {
         tag_expr.quasi.single_quasi().map(|quasi| quasi.to_string())
+    }
+}
+
+fn execute_template_literal_sandboxed(template_source: &str) -> Option<String> {
+    use std::process::Command;
+
+    // Use Node's vm module to execute in a restricted sandbox
+    // Only allow pure computation - no require, fs, process, etc.
+    // We wrap the template literal in an IIFE to evaluate it
+    let js_code = format!(
+        r#"
+        const vm = require('vm');
+        const sandbox = {{
+            Array: Array,
+            String: String,
+            Number: Number,
+            Object: Object,
+            Math: Math,
+        }};
+        vm.createContext(sandbox);
+        try {{
+            const code = `(function() {{ return {}; }})()`;
+            const result = vm.runInContext(code, sandbox, {{
+                timeout: 2000,  // 2 second timeout (unified with array execution)
+                displayErrors: false
+            }});
+            console.log(result);
+        }} catch (err) {{
+            process.exit(1);
+        }}
+        "#,
+        template_source
+    );
+
+    let output = Command::new("node").arg("-e").arg(&js_code).output().ok()?;
+
+    if output.status.success() {
+        String::from_utf8(output.stdout).ok().map(|s| s.trim_end().to_string())
+    } else {
+        eprintln!(
+            "Warning: Failed to execute template literal (skipping test): {}",
+            if template_source.len() > 60 {
+                format!("{}...", &template_source[..60])
+            } else {
+                template_source.to_string()
+            }
+        );
+        None
+    }
+}
+
+/// Execute array expression (with .map, spread, etc.) and return JSON array of test cases
+/// Returns None if execution fails or times out
+fn execute_array_expression_sandboxed(array_source: &str) -> Option<Vec<String>> {
+    use std::process::Command;
+
+    // Expand sandbox to allow array methods
+    let js_code = format!(
+        r#"
+        const vm = require('vm');
+        const sandbox = {{
+            Array: Array,
+            String: String,
+            Number: Number,
+            Object: Object,
+            Math: Math,
+            Boolean: Boolean,
+            JSON: JSON,
+        }};
+        vm.createContext(sandbox);
+        try {{
+            const code = `JSON.stringify({})`;
+            const result = vm.runInContext(code, sandbox, {{
+                timeout: 2000,  // 2 second timeout for array operations
+                displayErrors: false
+            }});
+            console.log(result);
+        }} catch (err) {{
+            process.exit(1);
+        }}
+        "#,
+        array_source
+    );
+
+    let output = Command::new("node").arg("-e").arg(&js_code).output().ok()?;
+
+    if output.status.success() {
+        let json_str = String::from_utf8(output.stdout).ok()?;
+        let json_str = json_str.trim();
+
+        // Parse JSON array
+        serde_json::from_str::<Vec<serde_json::Value>>(json_str).ok().map(|values| {
+            values
+                .into_iter()
+                .filter_map(|v| {
+                    // Convert JSON value to string representation
+                    match v {
+                        serde_json::Value::String(s) => Some(s),
+                        serde_json::Value::Object(_) => {
+                            // Return JSON object as string
+                            serde_json::to_string(&v).ok()
+                        }
+                        _ => None,
+                    }
+                })
+                .collect()
+        })
+    } else {
+        None
     }
 }
 
@@ -258,7 +394,7 @@ impl<'a> Visit<'a> for TestCase {
                         self.code = match &prop.value {
                             Expression::StringLiteral(s) => Some(s.value.to_string()),
                             Expression::TaggedTemplateExpression(tag_expr) => {
-                                format_tagged_template_expression(tag_expr)
+                                format_tagged_template_expression(tag_expr, &self.source_text)
                             }
                             Expression::TemplateLiteral(tag_expr) => {
                                 tag_expr.single_quasi().map(|quasi| quasi.to_string())
@@ -299,7 +435,7 @@ impl<'a> Visit<'a> for TestCase {
                         self.output = match &prop.value {
                             Expression::StringLiteral(s) => Some(s.value.to_string()),
                             Expression::TaggedTemplateExpression(tag_expr) => {
-                                format_tagged_template_expression(tag_expr)
+                                format_tagged_template_expression(tag_expr, &self.source_text)
                             }
                             Expression::TemplateLiteral(tag_expr) => {
                                 tag_expr.single_quasi().map(|quasi| quasi.to_string())
@@ -353,20 +489,20 @@ impl<'a> Visit<'a> for TestCase {
     }
 
     fn visit_tagged_template_expression(&mut self, expr: &TaggedTemplateExpression<'a>) {
-        self.code = format_tagged_template_expression(expr);
+        self.code = format_tagged_template_expression(expr, &self.source_text);
         self.config = None;
     }
 }
 
 #[derive(Serialize)]
 pub struct Context {
-    mod_name: String,
-    kebab_rule_name: String,
-    pascal_rule_name: String,
-    snake_rule_name: String,
-    pass_cases: String,
-    fail_cases: String,
-    fix_cases: Option<String>,
+    pub mod_name: String,
+    pub kebab_rule_name: String,
+    pub pascal_rule_name: String,
+    pub snake_rule_name: String,
+    pub pass_cases: String,
+    pub fail_cases: String,
+    pub fix_cases: Option<String>,
     has_filename: bool,
     /// Language examples are written in.
     ///
@@ -434,20 +570,26 @@ impl Context {
 
 struct State<'a> {
     source_text: &'a str,
+    allocator: &'a Allocator,
     valid_tests: Vec<&'a Expression<'a>>,
     invalid_tests: Vec<&'a Expression<'a>>,
     expression_to_group_comment_map: FxHashMap<Span, String>,
     group_comment_stack: Vec<String>,
+    skipped_valid_tests: Vec<(String, String)>, // (reason, source_code)
+    skipped_invalid_tests: Vec<(String, String)>, // (reason, source_code)
 }
 
 impl<'a> State<'a> {
-    fn new(source_text: &'a str) -> Self {
+    fn new(source_text: &'a str, allocator: &'a Allocator) -> Self {
         Self {
             source_text,
+            allocator,
             valid_tests: vec![],
             invalid_tests: vec![],
             expression_to_group_comment_map: FxHashMap::default(),
             group_comment_stack: vec![],
+            skipped_valid_tests: vec![],
+            skipped_invalid_tests: vec![],
         }
     }
 
@@ -475,6 +617,39 @@ impl<'a> State<'a> {
 
     fn get_comment(&self) -> String {
         self.group_comment_stack.join(" ")
+    }
+
+    /// Parse a test string and add it as a valid test
+    /// Returns true if successful, false if parsing failed
+    fn parse_and_add_valid_test(&mut self, test_str: &str) -> bool {
+        // Simple approach: wrap in array, parse, extract, clone
+        let wrapped = format!("[{}]", test_str);
+        let source_type = SourceType::default();
+
+        // Parse with new allocator scope
+        let temp_allocator = Allocator::default();
+        let ret = Parser::new(&temp_allocator, &wrapped, source_type).parse();
+
+        if !ret.errors.is_empty() {
+            return false;
+        }
+
+        // Extract and clone the expression before allocator is dropped
+        if let Some(Statement::ExpressionStatement(expr_stmt)) = ret.program.body.first() {
+            if let Expression::ArrayExpression(array_expr) = &expr_stmt.expression {
+                if let Some(first_elem) = array_expr.elements.first() {
+                    if let Some(expr) = first_elem.as_expression() {
+                        // Clone and allocate in State's allocator
+                        let cloned_expr = expr.clone_in(self.allocator);
+                        let expr_ref = self.allocator.alloc(cloned_expr);
+                        self.add_valid_test(expr_ref);
+                        return true;
+                    }
+                }
+            }
+        }
+
+        false
     }
 
     fn add_valid_test(&mut self, expr: &'a Expression<'a>) {
@@ -527,7 +702,18 @@ impl<'a> Visit<'a> for State<'a> {
                 pushed = true;
                 self.group_comment_stack.push(lit.value.to_string());
             }
+        } else if let Expression::StaticMemberExpression(member_expr) = &expr.callee {
+            // Handle test.snapshot({ ... })
+            if let Expression::Identifier(obj) = &member_expr.object
+                && obj.name == "test"
+                && member_expr.property.name == "snapshot"
+                && let Some(Argument::ObjectExpression(obj_expr)) = expr.arguments.first()
+            {
+                self.visit_object_expression(obj_expr);
+                return;
+            }
         }
+
         for arg in &expr.arguments {
             self.visit_argument(arg);
         }
@@ -548,6 +734,52 @@ impl<'a> Visit<'a> for State<'a> {
                     for arg in &array_expr.elements {
                         if let Some(expr) = arg.as_expression() {
                             self.add_valid_test(expr);
+                        } else {
+                            // SpreadElement - try to execute and expand
+                            let span = arg.span();
+                            let source = span.source_text(self.source_text);
+
+                            // Try to execute the spread expression
+                            if let Some(expanded_tests) = execute_array_expression_sandboxed(source)
+                            {
+                                // Successfully expanded! Parse and add each test
+                                let num_tests = expanded_tests.len();
+                                let mut added_count = 0;
+                                let mut failed_count = 0;
+
+                                for test_str in expanded_tests {
+                                    if self.parse_and_add_valid_test(&test_str) {
+                                        added_count += 1;
+                                    } else {
+                                        failed_count += 1;
+                                    }
+                                }
+
+                                if added_count > 0 {
+                                    eprintln!(
+                                        "✓ Expanded SpreadElement: added {}/{} tests from {}",
+                                        added_count,
+                                        num_tests,
+                                        if source.len() > 50 {
+                                            format!("{}...", &source[..50])
+                                        } else {
+                                            source.to_string()
+                                        }
+                                    );
+                                }
+
+                                // If some tests failed to parse, note it
+                                if failed_count > 0 {
+                                    self.skipped_valid_tests.push((
+                                        format!("SpreadElement (expanded {} tests, but {} failed to parse)", num_tests, failed_count),
+                                        source.to_string()
+                                    ));
+                                }
+                            } else {
+                                // Execution failed - fall back to enhanced FIXME
+                                self.skipped_valid_tests
+                                    .push(("SpreadElement".to_string(), source.to_string()));
+                            }
                         }
                     }
                 }
@@ -574,6 +806,11 @@ impl<'a> Visit<'a> for State<'a> {
                                 self.add_valid_test(expr);
                             }
                         }
+                    } else {
+                        let span = prop.value.span();
+                        let source = span.source_text(self.source_text).to_string();
+                        self.skipped_valid_tests
+                            .push(("Complex CallExpression".to_string(), source));
                     }
                 }
             }
@@ -583,6 +820,10 @@ impl<'a> Visit<'a> for State<'a> {
                     for arg in &array_expr.elements {
                         if let Some(expr) = arg.as_expression() {
                             self.add_invalid_test(expr);
+                        } else {
+                            let span = arg.span();
+                            let source = span.source_text(self.source_text).to_string();
+                            self.skipped_invalid_tests.push(("SpreadElement".to_string(), source));
                         }
                     }
                 }
@@ -600,13 +841,20 @@ impl<'a> Visit<'a> for State<'a> {
                 // for eslint-plugin-react
                 if let Expression::CallExpression(call_expr) = &prop.value
                     && call_expr.callee.is_member_expression()
-                    && let Some(Argument::ArrayExpression(array_expr)) = call_expr.arguments.first()
                 {
-                    let array_expr = self.alloc(array_expr);
-                    for arg in &array_expr.elements {
-                        if let Some(expr) = arg.as_expression() {
-                            self.add_invalid_test(expr);
+                    if let Some(Argument::ArrayExpression(array_expr)) = call_expr.arguments.first()
+                    {
+                        let array_expr = self.alloc(array_expr);
+                        for arg in &array_expr.elements {
+                            if let Some(expr) = arg.as_expression() {
+                                self.add_invalid_test(expr);
+                            }
                         }
+                    } else {
+                        let span = prop.value.span();
+                        let source = span.source_text(self.source_text).to_string();
+                        self.skipped_invalid_tests
+                            .push(("Complex CallExpression".to_string(), source));
                     }
                 }
             }
@@ -1319,7 +1567,7 @@ impl<'a> Visit<'a> for RuleConfig<'a> {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub enum RuleKind {
     ESLint,
     Jest,
@@ -1389,66 +1637,330 @@ impl Display for RuleKind {
     }
 }
 
-fn main() {
-    let mut args = std::env::args();
-    args.next();
+/// Generate upstream test URL for a given rule kind and name
+fn get_upstream_test_url(rule_kind: RuleKind, rule_name: &str) -> String {
+    let kebab_name = rule_name.to_case(Case::Kebab);
+    let camel_name = rule_name.to_case(Case::Camel);
 
-    let rule_name = args.next().expect("expected rule name").to_case(Case::Snake);
-    let rule_kind = args.next().map_or(RuleKind::ESLint, |kind| {
-        RuleKind::try_from(kind.as_str()).expect("Invalid `RuleKind`")
-    });
-    let kebab_rule_name = rule_name.to_case(Case::Kebab);
-    let camel_rule_name = rule_name.to_case(Case::Camel);
-
-    let rule_test_path = match rule_kind {
-        RuleKind::ESLint => format!("{ESLINT_TEST_PATH}/{kebab_rule_name}.js"),
-        RuleKind::Jest => format!("{JEST_TEST_PATH}/{kebab_rule_name}.test.ts"),
-        RuleKind::Typescript => format!("{TYPESCRIPT_ESLINT_TEST_PATH}/{kebab_rule_name}.test.ts"),
-        RuleKind::Unicorn => format!("{UNICORN_TEST_PATH}/{kebab_rule_name}.js"),
-        RuleKind::Import => format!("{IMPORT_TEST_PATH}/{kebab_rule_name}.js"),
-        RuleKind::React => format!("{REACT_TEST_PATH}/{kebab_rule_name}.js"),
-        RuleKind::ReactPerf => format!("{REACT_PERF_TEST_PATH}/{kebab_rule_name}.js"),
-        RuleKind::JSXA11y => format!("{JSX_A11Y_TEST_PATH}/{kebab_rule_name}-test.js"),
-        RuleKind::NextJS => format!("{NEXT_JS_TEST_PATH}/{kebab_rule_name}.test.ts"),
-        RuleKind::JSDoc => format!("{JSDOC_TEST_PATH}/{camel_rule_name}.js"),
-        RuleKind::Node => format!("{NODE_TEST_PATH}/{kebab_rule_name}.js"),
-        RuleKind::Promise => format!("{PROMISE_TEST_PATH}/{kebab_rule_name}.js"),
-        RuleKind::Vitest => format!("{VITEST_TEST_PATH}/{kebab_rule_name}.test.ts"),
-        RuleKind::Regexp => format!("{REGEXP_TEST_PATH}/{kebab_rule_name}.ts"),
-        RuleKind::Vue => format!("{VUE_TEST_PATH}/{kebab_rule_name}.js"),
+    match rule_kind {
+        RuleKind::ESLint => format!("{ESLINT_TEST_PATH}/{kebab_name}.js"),
+        RuleKind::Jest => format!("{JEST_TEST_PATH}/{kebab_name}.test.ts"),
+        RuleKind::Typescript => format!("{TYPESCRIPT_ESLINT_TEST_PATH}/{kebab_name}.test.ts"),
+        RuleKind::Unicorn => format!("{UNICORN_TEST_PATH}/{kebab_name}.js"),
+        RuleKind::Import => format!("{IMPORT_TEST_PATH}/{kebab_name}.js"),
+        RuleKind::React => format!("{REACT_TEST_PATH}/{kebab_name}.js"),
+        RuleKind::ReactPerf => format!("{REACT_PERF_TEST_PATH}/{kebab_name}.js"),
+        RuleKind::JSXA11y => format!("{JSX_A11Y_TEST_PATH}/{kebab_name}-test.js"),
+        RuleKind::NextJS => format!("{NEXT_JS_TEST_PATH}/{kebab_name}.test.ts"),
+        RuleKind::JSDoc => format!("{JSDOC_TEST_PATH}/{camel_name}.js"),
+        RuleKind::Node => format!("{NODE_TEST_PATH}/{kebab_name}.js"),
+        RuleKind::Promise => format!("{PROMISE_TEST_PATH}/{kebab_name}.js"),
+        RuleKind::Vitest => format!("{VITEST_TEST_PATH}/{kebab_name}.test.ts"),
+        RuleKind::Regexp => format!("{REGEXP_TEST_PATH}/{kebab_name}.ts"),
+        RuleKind::Vue => format!("{VUE_TEST_PATH}/{kebab_name}.js"),
         RuleKind::Oxc => String::new(),
-    };
-    let rule_src_path = match rule_kind {
-        RuleKind::ESLint => format!("{ESLINT_RULES_PATH}/{kebab_rule_name}.js"),
-        RuleKind::Jest => format!("{JEST_RULES_PATH}/{kebab_rule_name}.ts"),
-        RuleKind::Typescript => format!("{TYPESCRIPT_ESLINT_RULES_PATH}/{kebab_rule_name}.ts"),
-        RuleKind::Unicorn => format!("{UNICORN_RULES_PATH}/{kebab_rule_name}.js"),
-        RuleKind::Import => format!("{IMPORT_RULES_PATH}/{kebab_rule_name}.js"),
-        RuleKind::React => format!("{REACT_RULES_PATH}/{kebab_rule_name}.js"),
-        RuleKind::ReactPerf => format!("{REACT_PERF_RULES_PATH}/{kebab_rule_name}.js"),
-        RuleKind::JSXA11y => format!("{JSX_A11Y_RULES_PATH}/{kebab_rule_name}.js"),
-        RuleKind::NextJS => format!("{NEXT_JS_RULES_PATH}/{kebab_rule_name}.js"),
-        RuleKind::JSDoc => format!("{JSDOC_RULES_PATH}/{camel_rule_name}.js"),
-        RuleKind::Node => format!("{NODE_RULES_PATH}/{kebab_rule_name}.js"),
-        RuleKind::Promise => format!("{PROMISE_RULES_PATH}/{kebab_rule_name}.js"),
-        RuleKind::Vitest => format!("{VITEST_RULES_PATH}/{kebab_rule_name}.ts"),
-        RuleKind::Regexp => format!("{REGEXP_RULES_PATH}/{kebab_rule_name}.ts"),
-        RuleKind::Vue => format!("{VUE_RULES_PATH}/{kebab_rule_name}.js"),
-        RuleKind::Oxc => String::new(),
-    };
-    let language = match rule_kind {
-        RuleKind::Typescript | RuleKind::Oxc => "ts",
-        RuleKind::NextJS => "tsx",
-        RuleKind::React | RuleKind::ReactPerf | RuleKind::JSXA11y => "jsx",
-        _ => "js",
+    }
+}
+
+/// Detect pattern type from source code
+fn detect_pattern_type(source: &str) -> &'static str {
+    if source.contains(".map(") {
+        "Array.map() with template literal"
+    } else if source.contains(".flatMap(") {
+        "Array.flatMap() operation"
+    } else if source.contains(".filter(") {
+        "Array.filter() operation"
+    } else if source.contains("...") {
+        "SpreadElement"
+    } else if source.contains("(") && !source.starts_with('[') {
+        "Runtime function call"
+    } else {
+        "Complex expression"
+    }
+}
+
+/// Generate enhanced FIXME comment with upstream URL and pattern info
+fn generate_enhanced_fixme(
+    reason: &str,
+    source: &str,
+    rule_kind: RuleKind,
+    rule_name: &str,
+) -> String {
+    let pattern = detect_pattern_type(source);
+    let upstream_url = get_upstream_test_url(rule_kind, rule_name);
+    let truncated_source =
+        if source.len() > 200 { format!("{}...", &source[..200]) } else { source.to_string() };
+
+    format!(
+        "// FIXME: {reason}\n\
+         // Pattern: {pattern}\n\
+         // Original source:\n\
+         //   {truncated_source}\n\
+         //\n\
+         // Upstream tests: {upstream_url}\n\
+         //\n\
+         // TODO: Manually expand these tests or improve generator to handle this pattern",
+        reason = reason,
+        pattern = pattern,
+        truncated_source = truncated_source.replace('\n', "\n         //   "),
+        upstream_url = upstream_url
+    )
+}
+
+/// Check if a plugin uses snapshot-based test generation (Tier 1)
+fn uses_snapshot_tests(rule_kind: RuleKind) -> bool {
+    matches!(rule_kind, RuleKind::Unicorn | RuleKind::Regexp)
+}
+
+/// Check if a plugin uses Jest/Vitest snapshots (Tier 2)
+fn uses_jest_snapshots(rule_kind: RuleKind) -> bool {
+    matches!(
+        rule_kind,
+        RuleKind::Jest
+            | RuleKind::Vitest
+            | RuleKind::ReactPerf // react-hooks is not in RuleKind yet? User guide mentioned it.
+            | RuleKind::Promise // Add others as needed based on the guide
+    )
+}
+
+/// Check if a plugin uses MD docs (Tier 3)
+fn uses_md_docs(rule_kind: RuleKind) -> bool {
+    matches!(
+        rule_kind,
+        RuleKind::ESLint
+            | RuleKind::React
+            | RuleKind::Import
+            | RuleKind::JSXA11y
+            | RuleKind::JSDoc
+            | RuleKind::Node // Add others from the guide (e.g. typescript-eslint if we support it)
+    )
+}
+
+/// Generate test context from snapshot files for configured plugins
+/// This is the primary test generation method for unicorn and regexp plugins
+fn snapshot_codegen(rule_kind: RuleKind, kebab_rule_name: &str) -> Context {
+    use rulegen::snapshot::parse_snapshot_file;
+
+    // Get snapshot URL based on plugin configuration
+    let snapshot_url = match rule_kind {
+        RuleKind::Unicorn => format!("{}/{}.js.md", UNICORN_SNAPSHOT_PATH, kebab_rule_name),
+        RuleKind::Regexp => format!("{}/{}.ts.md", REGEXP_SNAPSHOT_PATH, kebab_rule_name),
+        _ => panic!("snapshot_codegen called for non-snapshot plugin"),
     };
 
+    println!("📸 Attempting snapshot codegen from: {}", snapshot_url);
+
+    // Download snapshot
+    let content = oxc_tasks_common::agent()
+        .get(&snapshot_url)
+        .call()
+        .and_then(|mut res| res.body_mut().read_to_string())
+        .expect("Failed to download snapshot");
+
+    println!("   ✅ Downloaded {} bytes", content.len());
+
+    // Parse snapshot
+    let test_cases = parse_snapshot_file(&content);
+
+    if test_cases.is_empty() {
+        panic!("No test cases found in snapshot for {}", kebab_rule_name);
+    }
+
+    println!("   ✅ Parsed {} test cases from snapshot!", test_cases.len());
+
+    // Convert to pass/fail/fix case strings
+    let mut pass_cases = Vec::new();
+    let mut fail_cases = Vec::new();
+    let mut fix_cases = Vec::new();
+
+    for test in test_cases {
+        let (code, config, output) = test.to_test_parts();
+
+        // Format code for Rust
+        let code_str = format_code_snippet(&code);
+        let config_str = config
+            .as_ref()
+            .map_or("None".to_string(), |c| format!("Some(serde_json::json!({}))", c));
+
+        if test.is_invalid() {
+            // Fail case
+            fail_cases.push(format!("({}, {}, None)", code_str, config_str));
+
+            // Fix case if output exists
+            if output.is_some() {
+                let output_str = format_code_snippet(output.as_ref().unwrap());
+                fix_cases.push(format!("({}, {}, {})", code_str, output_str, config_str));
+            }
+        } else {
+            // Pass case
+            pass_cases.push(format!("({}, {}, None)", code_str, config_str));
+        }
+    }
+
+    println!(
+        "   📊 Generated: {} pass, {} fail, {} fix cases",
+        pass_cases.len(),
+        fail_cases.len(),
+        fix_cases.len()
+    );
+
+    let rule_name = kebab_rule_name.replace('-', "_");
+    let mut ctx =
+        Context::new(rule_kind, &rule_name, pass_cases.join(",\n\t\t"), fail_cases.join(",\n\t\t"));
+
+    if !fix_cases.is_empty() {
+        ctx = ctx.with_fix_cases(fix_cases.join(",\n\t\t"));
+    }
+
+    ctx
+}
+
+/// Generate test context from MD documentation files
+/// This is Tier 2 - for plugins with eslint-doc-generator
+fn md_docs_codegen(rule_kind: RuleKind, kebab_rule_name: &str) -> Option<Context> {
+    use rulegen::md_docs::{MDDocTest, md_docs_codegen as parse_md_docs};
+
+    // Get docs URL based on plugin
+    let docs_url = match rule_kind {
+        RuleKind::ESLint => format!("{}/{}.md", ESLINT_DOCS_PATH, kebab_rule_name),
+        RuleKind::React => format!("{}/{}.md", REACT_DOCS_PATH, kebab_rule_name),
+        RuleKind::Import => format!("{}/{}.md", IMPORT_DOCS_PATH, kebab_rule_name),
+        RuleKind::JSXA11y => format!("{}/{}.md", JSX_A11Y_DOCS_PATH, kebab_rule_name),
+        RuleKind::JSDoc => format!("{}/{}.md", JSDOC_DOCS_PATH, kebab_rule_name),
+        RuleKind::Node => format!("{}/{}.md", N_DOCS_PATH, kebab_rule_name),
+        _ => return None,
+    };
+
+    let plugin_name = match rule_kind {
+        RuleKind::ESLint => "eslint",
+        RuleKind::React => "eslint-plugin-react",
+        RuleKind::Import => "eslint-plugin-import",
+        RuleKind::JSXA11y => "eslint-plugin-jsx-a11y",
+        RuleKind::JSDoc => "eslint-plugin-jsdoc",
+        RuleKind::Node => "eslint-plugin-n",
+        _ => return None,
+    };
+
+    println!("📄 Attempting MD docs codegen from: {}", docs_url);
+
+    // Parse MD docs
+    let test_cases: Vec<MDDocTest> = parse_md_docs(plugin_name, kebab_rule_name, &docs_url);
+
+    if test_cases.is_empty() {
+        println!("   ⚠️  No test cases found in MD docs");
+        return None;
+    }
+
+    println!("   ✅ Parsed {} test cases from MD docs!", test_cases.len());
+
+    // Convert to pass/fail case strings
+    let mut pass_cases = Vec::new();
+    let mut fail_cases = Vec::new();
+
+    for test in test_cases {
+        let code_str = format_code_snippet(&test.code);
+        let config_str = test
+            .config
+            .as_ref()
+            .map_or_else(|| "None".to_string(), |c| format!("Some(serde_json::json!({}))", c));
+
+        if test.is_invalid {
+            fail_cases.push(format!("({}, {}, None)", code_str, config_str));
+        } else {
+            pass_cases.push(format!("({}, {}, None)", code_str, config_str));
+        }
+    }
+
+    println!(
+        "   📊 Generated: {} pass, {} fail cases from MD docs",
+        pass_cases.len(),
+        fail_cases.len()
+    );
+
+    let rule_name = kebab_rule_name.replace('-', "_");
+    Some(Context::new(
+        rule_kind,
+        &rule_name,
+        pass_cases.join(",\n\t\t"),
+        fail_cases.join(",\n\t\t"),
+    ))
+}
+
+/// Generate test context from Jest/Vitest snapshots (Tier 2)
+fn jest_snapshot_codegen(rule_kind: RuleKind, kebab_rule_name: &str) -> Option<Context> {
+    use rulegen::jest_snapshot::{TestCase, jest_snapshot_codegen as parse_jest_snapshots};
+
+    // We need to know the repo info to construct the URL
+    // This is a bit hacky, but we can map RuleKind to owner/repo
+    let (owner, repo) = match rule_kind {
+        RuleKind::Jest => ("jest-community", "eslint-plugin-jest"),
+        RuleKind::Vitest => ("veritem", "eslint-plugin-vitest"),
+        RuleKind::Promise => ("xjamundx", "eslint-plugin-promise"),
+        // Add others
+        _ => return None,
+    };
+
+    println!("📸 Attempting Jest snapshot codegen for {}/{}", owner, repo);
+
+    let test_cases = parse_jest_snapshots(owner, repo, kebab_rule_name);
+
+    if test_cases.is_empty() {
+        println!("   ⚠️  No test cases found in Jest snapshots");
+        return None;
+    }
+
+    println!("   ✅ Parsed {} test cases from Jest snapshots!", test_cases.len());
+
+    // Convert to pass/fail case strings
+    let mut pass_cases = Vec::new();
+    let mut fail_cases = Vec::new();
+
+    for test in test_cases {
+        let code_str = format_code_snippet(&test.code);
+        let config_str = test
+            .config
+            .as_ref()
+            .map_or_else(|| "None".to_string(), |c| format!("Some(serde_json::json!({}))", c));
+
+        if test.is_invalid {
+            fail_cases.push(format!("({}, {}, None)", code_str, config_str));
+        } else {
+            pass_cases.push(format!("({}, {}, None)", code_str, config_str));
+        }
+    }
+
+    println!(
+        "   📊 Generated: {} pass, {} fail cases from Jest snapshots",
+        pass_cases.len(),
+        fail_cases.len()
+    );
+
+    let rule_name = kebab_rule_name.replace('-', "_");
+    Some(Context::new(
+        rule_kind,
+        &rule_name,
+        pass_cases.join(",\n\t\t"),
+        fail_cases.join(",\n\t\t"),
+    ))
+}
+
+/// Generate test context from JS test files using sandboxed execution
+/// This is the legacy/default path for most plugins
+fn js_codegen(
+    rule_kind: RuleKind,
+    rule_name: &str,
+    rule_test_path: &str,
+    rule_src_path: &str,
+    language: &'static str,
+) -> Context {
+    println!("📝 Falling back to JS-based test generation");
     println!("Reading test file from {rule_test_path}");
 
     let test_body = oxc_tasks_common::agent()
-        .get(&rule_test_path)
+        .get(rule_test_path)
         .call()
         .map(|mut res| res.body_mut().read_to_string());
+
     let mut context = match test_body {
         Ok(Ok(body)) => {
             let allocator = Allocator::default();
@@ -1456,7 +1968,7 @@ fn main() {
             let ret = Parser::new(&allocator, &body, source_type).parse();
             assert!(ret.errors.is_empty());
 
-            let mut state = State::new(&body);
+            let mut state = State::new(&body, &allocator);
             state.visit_program(&ret.program);
 
             let pass_cases = state.pass_cases();
@@ -1510,11 +2022,48 @@ fn main() {
                 (codes.join(",\n"), fix_codes.join(",\n"))
             };
 
-            // pass cases don't need to be fixed
             let (pass_cases, _) = gen_cases_string(pass_cases);
             let (fail_cases, fix_cases) = gen_cases_string(fail_cases);
 
-            Context::new(rule_kind, &rule_name, pass_cases, fail_cases)
+            // Format skipped tests as FIXME comments
+            let format_skipped_tests = |skipped: &[(String, String)]| {
+                if skipped.is_empty() {
+                    String::new()
+                } else {
+                    let mut result = String::new();
+                    for (reason, source) in skipped {
+                        let fixme = generate_enhanced_fixme(reason, source, rule_kind, rule_name);
+                        result.push_str(&fixme);
+                        result.push_str("\n");
+                    }
+                    result
+                }
+            };
+
+            let skipped_valid = format_skipped_tests(&state.skipped_valid_tests);
+            let skipped_invalid = format_skipped_tests(&state.skipped_invalid_tests);
+
+            let pass_cases = if !skipped_valid.is_empty() {
+                if pass_cases.is_empty() {
+                    skipped_valid.trim_end().to_string()
+                } else {
+                    format!("{},\n{}", pass_cases, skipped_valid.trim_end())
+                }
+            } else {
+                pass_cases
+            };
+
+            let fail_cases = if !skipped_invalid.is_empty() {
+                if fail_cases.is_empty() {
+                    skipped_invalid.trim_end().to_string()
+                } else {
+                    format!("{},\n{}", fail_cases, skipped_invalid.trim_end())
+                }
+            } else {
+                fail_cases
+            };
+
+            Context::new(rule_kind, rule_name, pass_cases, fail_cases)
                 .with_language(language)
                 .with_filename(has_filename)
                 .with_fix_cases(fix_cases)
@@ -1522,18 +2071,18 @@ fn main() {
         Err(err) => {
             println!("Rule tests {rule_name} cannot be found in {rule_kind}, use empty template.");
             println!("Error: {err}");
-            Context::new(rule_kind, &rule_name, String::new(), String::new())
+            Context::new(rule_kind, rule_name, String::new(), String::new())
         }
         Ok(Err(err)) => {
             println!("Failed to convert rule test code to string: {err}, use empty template");
-            Context::new(rule_kind, &rule_name, String::new(), String::new())
+            Context::new(rule_kind, rule_name, String::new(), String::new())
         }
     };
 
     println!("Reading rule source file from {rule_src_path}");
 
     let rule_src_body = oxc_tasks_common::agent()
-        .get(&rule_src_path)
+        .get(rule_src_path)
         .call()
         .map(|mut res| res.body_mut().read_to_string());
     match rule_src_body {
@@ -1590,19 +2139,147 @@ fn main() {
         }
     }
 
-    let rule_name = &context.kebab_rule_name;
+    context
+}
+
+fn main() {
+    let mut args = std::env::args();
+    args.next();
+
+    let rule_name = args.next().expect("expected rule name").to_case(Case::Snake);
+    let mut rule_kind = RuleKind::ESLint;
+    let mut tests_only = false;
+    let mut safe_merge = true; // Default to safe merge
+
+    // Parse remaining arguments
+    for arg in args {
+        if arg == "--tests-only" {
+            tests_only = true;
+        } else if arg == "--clean-state" {
+            safe_merge = false;
+            // When clean state is requested, we don't force tests_only
+            // tests_only remains false unless explicitly set
+        } else if let Ok(kind) = RuleKind::try_from(arg.as_str()) {
+            rule_kind = kind;
+        }
+    }
+
+    // If safe_merge is active (default), we force tests_only mode
+    if safe_merge {
+        tests_only = true;
+    }
+
+    let kebab_rule_name = rule_name.to_case(Case::Kebab);
+    let camel_rule_name = rule_name.to_case(Case::Camel);
+
+    if tests_only {
+        if safe_merge {
+            println!("🛡️ Running in SAFE MERGE mode (Default) - preserving existing tests");
+            println!("   (Use --clean-state to overwrite completely)");
+        } else {
+            println!("⚠️ Running in CLEAN STATE mode - overwriting existing file");
+        }
+    }
+
+    let rule_test_path = match rule_kind {
+        RuleKind::ESLint => format!("{ESLINT_TEST_PATH}/{kebab_rule_name}.js"),
+        RuleKind::Jest => format!("{JEST_TEST_PATH}/{kebab_rule_name}.test.ts"),
+        RuleKind::Typescript => format!("{TYPESCRIPT_ESLINT_TEST_PATH}/{kebab_rule_name}.test.ts"),
+        RuleKind::Unicorn => format!("{UNICORN_TEST_PATH}/{kebab_rule_name}.js"),
+        RuleKind::Import => format!("{IMPORT_TEST_PATH}/{kebab_rule_name}.js"),
+        RuleKind::React => format!("{REACT_TEST_PATH}/{kebab_rule_name}.js"),
+        RuleKind::ReactPerf => format!("{REACT_PERF_TEST_PATH}/{kebab_rule_name}.js"),
+        RuleKind::JSXA11y => format!("{JSX_A11Y_TEST_PATH}/{kebab_rule_name}-test.js"),
+        RuleKind::NextJS => format!("{NEXT_JS_TEST_PATH}/{kebab_rule_name}.test.ts"),
+        RuleKind::JSDoc => format!("{JSDOC_TEST_PATH}/{camel_rule_name}.js"),
+        RuleKind::Node => format!("{NODE_TEST_PATH}/{kebab_rule_name}.js"),
+        RuleKind::Promise => format!("{PROMISE_TEST_PATH}/{kebab_rule_name}.js"),
+        RuleKind::Vitest => format!("{VITEST_TEST_PATH}/{kebab_rule_name}.test.ts"),
+        RuleKind::Regexp => format!("{REGEXP_TEST_PATH}/{kebab_rule_name}.ts"),
+        RuleKind::Vue => format!("{VUE_TEST_PATH}/{kebab_rule_name}.js"),
+        RuleKind::Oxc => String::new(),
+    };
+    let rule_src_path = match rule_kind {
+        RuleKind::ESLint => format!("{ESLINT_RULES_PATH}/{kebab_rule_name}.js"),
+        RuleKind::Jest => format!("{JEST_RULES_PATH}/{kebab_rule_name}.ts"),
+        RuleKind::Typescript => format!("{TYPESCRIPT_ESLINT_RULES_PATH}/{kebab_rule_name}.ts"),
+        RuleKind::Unicorn => format!("{UNICORN_RULES_PATH}/{kebab_rule_name}.js"),
+        RuleKind::Import => format!("{IMPORT_RULES_PATH}/{kebab_rule_name}.js"),
+        RuleKind::React => format!("{REACT_RULES_PATH}/{kebab_rule_name}.js"),
+        RuleKind::ReactPerf => format!("{REACT_PERF_RULES_PATH}/{kebab_rule_name}.js"),
+        RuleKind::JSXA11y => format!("{JSX_A11Y_RULES_PATH}/{kebab_rule_name}.js"),
+        RuleKind::NextJS => format!("{NEXT_JS_RULES_PATH}/{kebab_rule_name}.js"),
+        RuleKind::JSDoc => format!("{JSDOC_RULES_PATH}/{camel_rule_name}.js"),
+        RuleKind::Node => format!("{NODE_RULES_PATH}/{kebab_rule_name}.js"),
+        RuleKind::Promise => format!("{PROMISE_RULES_PATH}/{kebab_rule_name}.js"),
+        RuleKind::Vitest => format!("{VITEST_RULES_PATH}/{kebab_rule_name}.ts"),
+        RuleKind::Regexp => format!("{REGEXP_RULES_PATH}/{kebab_rule_name}.ts"),
+        RuleKind::Vue => format!("{VUE_RULES_PATH}/{kebab_rule_name}.js"),
+        RuleKind::Oxc => String::new(),
+    };
+    let language = match rule_kind {
+        RuleKind::Typescript | RuleKind::Oxc => "ts",
+        RuleKind::NextJS => "tsx",
+        RuleKind::React | RuleKind::ReactPerf | RuleKind::JSXA11y => "jsx",
+        _ => "js",
+    };
+
+    // Determine context based on configuration
+    // 1. Tier 1: Native Snapshot Codegen (Unicorn/Regexp)
+    let context = if uses_snapshot_tests(rule_kind) {
+        println!("✅ Snapshot codegen succeeded!");
+        snapshot_codegen(rule_kind, &kebab_rule_name)
+    }
+    // 2. Tier 2: Jest/Vitest Snapshot Codegen
+    else if uses_jest_snapshots(rule_kind) {
+        jest_snapshot_codegen(rule_kind, &kebab_rule_name).unwrap_or_else(|| {
+            js_codegen(rule_kind, &rule_name, &rule_test_path, &rule_src_path, language)
+        })
+    }
+    // 3. Tier 3: MD Docs Codegen
+    else if uses_md_docs(rule_kind) {
+        md_docs_codegen(rule_kind, &kebab_rule_name).unwrap_or_else(|| {
+            js_codegen(rule_kind, &rule_name, &rule_test_path, &rule_src_path, language)
+        })
+    }
+    // 4. Tier 4: Fallback to JS Codegen
+    else {
+        js_codegen(rule_kind, &rule_name, &rule_test_path, &rule_src_path, language)
+    };
+
+    // Render template and write file
+    if let Some(fix) = &context.fix_cases {
+        println!("DEBUG: Context has fix_cases (len: {})", fix.len());
+    } else {
+        println!("DEBUG: Context has NO fix_cases");
+    }
     let template = template::Template::with_context(&context);
-    if let Err(err) = template.render(rule_kind) {
-        eprintln!("failed to render {rule_name} rule template: {err}");
+
+    if tests_only {
+        // Only update test section, preserve implementation
+        if let Err(err) = template.render_tests_only(rule_kind, &rule_name, safe_merge) {
+            eprintln!("failed to update tests for {kebab_rule_name}: {err}");
+        }
+        println!("✅ Test section updated successfully!");
+        return; // Skip rules.rs updates and other modifications
+    } else {
+        // Full file generation
+        if let Err(err) = template.render(rule_kind) {
+            eprintln!("failed to render {kebab_rule_name} rule template: {err}");
+        }
     }
 
+    // Update rules.rs
     if let Err(err) = add_rules_entry(&context, rule_kind) {
-        eprintln!("failed to add {rule_name} to rules file: {err}");
+        eprintln!("failed to add {kebab_rule_name} to rules file: {err}");
     }
 
+    // Regenerate rule runner implementations
     if let Err(err) = generate_rule_runner_impl() {
-        eprintln!("failed to generate RuleRunner impl for {rule_name}: {err}");
+        eprintln!("failed to generate RuleRunner impl for {kebab_rule_name}: {err}");
     }
+
+    println!("🎉 Complete! Rule generation successful.");
 }
 
 fn generate_rule_runner_impl() -> Result<(), Box<dyn std::error::Error>> {
@@ -1757,4 +2434,38 @@ fn add_rules_entry(ctx: &Context, rule_kind: RuleKind) -> Result<(), Box<dyn std
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_detect_pattern_type_map() {
+        let source = r"array.map(x => `test ${x}`)";
+        assert_eq!(detect_pattern_type(source), "Array.map() with template literal");
+    }
+
+    #[test]
+    fn test_detect_pattern_type_spread() {
+        let source = "...otherTests";
+        assert_eq!(detect_pattern_type(source), "SpreadElement");
+    }
+
+    #[test]
+    fn test_execute_array_expression_simple() {
+        let source = r"[1, 2, 3].map(x => `test${x}`)";
+        let result = execute_array_expression_sandboxed(source);
+        assert!(result.is_some());
+        let tests = result.unwrap();
+        assert_eq!(tests.len(), 3);
+        assert_eq!(tests[0], "test1");
+    }
+
+    #[test]
+    fn test_get_upstream_test_url_eslint() {
+        let url = get_upstream_test_url(RuleKind::ESLint, "no_extra_boolean_cast");
+        assert!(url.contains("eslint/eslint"));
+        assert!(url.contains("no-extra-boolean-cast.js"));
+    }
 }

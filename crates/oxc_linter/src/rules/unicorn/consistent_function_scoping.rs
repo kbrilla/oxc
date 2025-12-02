@@ -661,7 +661,7 @@ fn test() {
         ),
         (
             "function outer () { const inner = () => {} }",
-            Some(serde_json::json!([{ "checkArrowFunctions": false }])),
+            Some(serde_json:: json ! ([{ "checkArrowFunctions" : false }])),
         ),
         (
             "
@@ -710,7 +710,6 @@ fn test() {
             }",
             None,
         ),
-        // https://github.com/oxc-project/oxc/pull/4948#issuecomment-2295819822
         ("t.throws(() => receiveString(function a() {}), {})", None),
         ("function test () { t.throws(() => receiveString(function a() {}), {}) }", None),
         ("function foo() { let x = new Bar(function b() {}) }", None),
@@ -778,9 +777,6 @@ fn test() {
     ];
 
     let fail = vec![
-        // start of cases that eslint-plugin-unicorn passes, but we fail.
-
-        // declared function is inside a block statement
         (
             "function doFoo(foo) {
                 {
@@ -820,7 +816,6 @@ fn test() {
             }",
             None,
         ),
-        // end of cases that eslint-plugin-unicorn passes, but we fail.
         (
             "function doFoo(foo) {
                 function doBar(bar) {
@@ -908,7 +903,6 @@ fn test() {
         ("function foo() { function* bar() {} }", None),
         ("function foo() { async function* bar() {} }", None),
         ("function foo() { const bar = () => {} }", None),
-        // ("const doFoo = () => bar => bar;", None),
         ("function foo() { const bar = async () => {} }", None),
         ("function foo() { async function* baz() {} }", None),
         (
@@ -1004,14 +998,13 @@ fn test() {
         ),
         (
             "const outer = () => { function inner() {} }",
-            Some(serde_json::json!([{ "checkArrowFunctions": false }])),
+            Some(serde_json :: json ! ([{ "checkArrowFunctions" : false }])),
         ),
         ("function foo() { function bar() {} }", None),
         ("function foo() { async function bar() {} }", None),
         ("function foo() { function * bar() {} }", None),
         ("function foo() { async function * bar() {} }", None),
         ("function foo() { const bar = () => {} }", None),
-        // ("const doFoo = () => bar => bar;", None),
         ("function foo() { const bar = async () => {} }", None),
         ("function doFoo() { const doBar = function(bar) { return bar; }; }", None),
         ("function outer() { const inner = function inner() {}; }", None),
@@ -1023,6 +1016,7 @@ fn test() {
             "jest.mock('@kbn/i18n-react', () => { return { I18nProvider: function MockI18nProvider() { }, }; });",
             None,
         ),
+        ("const doFoo = () => bar => bar;", None),
     ];
 
     Tester::new(ConsistentFunctionScoping::NAME, ConsistentFunctionScoping::PLUGIN, pass, fail)

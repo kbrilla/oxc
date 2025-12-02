@@ -135,54 +135,109 @@ fn test() {
     use crate::tester::Tester;
 
     let pass = vec![
-        "assert(foo)",
-        r#"import assert from "assert";"#,
-        "import assert from 'node:assert';
+        ("assert(foo)", None),
+        (r#"import assert from "assert";"#, None),
+        (
+            "import assert from 'node:assert';
 			assert;",
-        "import customAssert from 'node:assert';
+            None,
+        ),
+        (
+            "import customAssert from 'node:assert';
 			assert(foo);",
-        "function foo (assert) {
+            None,
+        ),
+        (
+            "function foo (assert) {
 				assert(bar);
 			}",
-        "import assert from 'node:assert';
+            None,
+        ),
+        (
+            "import assert from 'node:assert';
 			function foo (assert) {
 				assert(bar);
 			}",
-        "import {strict} from 'node:assert/strict';
+            None,
+        ),
+        (
+            "import {strict} from 'node:assert/strict';
 			strict(foo);",
-        "import * as assert from 'node:assert';
+            None,
+        ),
+        (
+            "import * as assert from 'node:assert';
 			assert(foo);",
-        "export * as assert from 'node:assert';
+            None,
+        ),
+        (
+            "export * as assert from 'node:assert';
 			assert(foo);",
-        "export {default as assert} from 'node:assert';
+            None,
+        ),
+        (
+            "export {default as assert} from 'node:assert';
 			export {assert as strict} from 'node:assert';
 			assert(foo);",
-        "import assert from 'node:assert/strict';
+            None,
+        ),
+        (
+            "import assert from 'node:assert/strict';
 			console.log(assert)",
+            None,
+        ),
     ];
 
     let fail = vec![
-        "import assert from 'assert';
+        (
+            "import assert from 'assert';
         	assert(foo)",
-        "import assert from 'node:assert';
+            None,
+        ),
+        (
+            "import assert from 'node:assert';
         	assert(foo)",
-        "import assert from 'assert/strict';
+            None,
+        ),
+        (
+            "import assert from 'assert/strict';
         	assert(foo)",
-        "import assert from 'node:assert/strict';
+            None,
+        ),
+        (
+            "import assert from 'node:assert/strict';
         	assert(foo)",
-        "import customAssert from 'assert';
+            None,
+        ),
+        (
+            "import customAssert from 'assert';
         	customAssert(foo)",
-        "import customAssert from 'node:assert';
+            None,
+        ),
+        (
+            "import customAssert from 'node:assert';
         	customAssert(foo)",
-        "import assert from 'assert';
+            None,
+        ),
+        (
+            "import assert from 'assert';
         	assert(foo)
         	assert(bar)
         	assert(baz)",
-        "import {strict} from 'assert';
+            None,
+        ),
+        (
+            "import {strict} from 'assert';
         	strict(foo)",
-        "import {strict as assert} from 'assert';
+            None,
+        ),
+        (
+            "import {strict as assert} from 'assert';
         	assert(foo)",
-        "import a, {strict as b, default as c} from 'node:assert';
+            None,
+        ),
+        (
+            "import a, {strict as b, default as c} from 'node:assert';
         	import d, {strict as e, default as f} from 'assert';
         	import g, {default as h} from 'node:assert/strict';
         	import i, {default as j} from 'assert/strict';
@@ -196,9 +251,15 @@ fn test() {
         	h(foo);
         	i(foo);
         	j(foo);",
-        "import assert from 'node:assert';
+            None,
+        ),
+        (
+            "import assert from 'node:assert';
         	assert?.(foo)",
-        "import assert from 'assert';
+            None,
+        ),
+        (
+            "import assert from 'assert';
 			((
 				/* comment */ ((
 					/* comment */
@@ -207,59 +268,72 @@ fn test() {
 					)) /* comment */
 					(/* comment */ typeof foo === 'string', 'foo must be a string' /** after comment */)
 			));",
+            None,
+        ),
+        (
+            "import a, {strict as b, default as c} from 'node:assert';
+			import d, {strict as e, default as f} from 'assert';
+			import g, {default as h} from 'node:assert/strict';
+			import i, {default as j} from 'assert/strict';
+			a(foo);
+			b(foo);
+			c(foo);
+			d(foo);
+			e(foo);
+			10 | f(foo);
+			11 | g(foo);
+			12 | h(foo);
+			13 | i(foo);
+			14 | j(foo);",
+            None,
+        ),
+        (
+            "import assert from 'assert';
+			2 |
+			((
+				/* comment */ ((
+					/* comment */
+					assert
+					/* comment */
+					)) /* comment */
+					(/* comment */ typeof foo === 'string', 'foo must be a string' /** after comment */)
+			10 | ));",
+            None,
+        ),
     ];
-
-    let fix = vec![(
-        "import assert from 'assert';
-			assert(foo)",
-        "import assert from 'assert';
-			assert.ok(foo)",
-    ), (
-        "import assert from 'node:assert';
-            assert(foo)",
-        "import assert from 'node:assert';
-            assert.ok(foo)",
-    ), (
-        "import assert from 'assert/strict';
-            assert(foo)",
-        "import assert from 'assert/strict';
-            assert.ok(foo)",
-    ), (
-        "import assert from 'node:assert/strict';
-            assert(foo)",
-        "import assert from 'node:assert/strict';
-            assert.ok(foo)",
-    ), (
-        "import customAssert from 'assert';
-            customAssert(foo)",
-        "import customAssert from 'assert';
-            customAssert.ok(foo)",
-    ), (
-        "import customAssert from 'node:assert';
-            customAssert(foo)",
-        "import customAssert from 'node:assert';
-            customAssert.ok(foo)",
-    ), (
-        "import assert from 'assert';
+    let fix = vec![
+        ("import assert from 'assert';
+			assert(foo)" , "import assert from 'assert';
+			assert.ok(foo)" ,),
+		("import assert from 'node:assert';
+            assert(foo)" , "import assert from 'node:assert';
+            assert.ok(foo)" ,),
+		("import assert from 'assert/strict';
+            assert(foo)" , "import assert from 'assert/strict';
+            assert.ok(foo)" ,),
+		("import assert from 'node:assert/strict';
+            assert(foo)" , "import assert from 'node:assert/strict';
+            assert.ok(foo)" ,),
+		("import customAssert from 'assert';
+            customAssert(foo)" , "import customAssert from 'assert';
+            customAssert.ok(foo)" ,),
+		("import customAssert from 'node:assert';
+            customAssert(foo)" , "import customAssert from 'node:assert';
+            customAssert.ok(foo)" ,),
+		("import assert from 'assert';
             assert(foo)
             assert(bar)
-            assert(baz)",
-        "import assert from 'assert';
+            assert(baz)" , "import assert from 'assert';
             assert.ok(foo)
             assert.ok(bar)
-            assert.ok(baz)",
-    ), (
-        "import {strict} from 'assert';
-            strict(foo)",
-        "import {strict} from 'assert';
-            strict.ok(foo)",
-    ), (
-        "import {strict as assert} from 'assert';
-            assert(foo)",
-        "import {strict as assert} from 'assert';
-            assert.ok(foo)",
-    ), (
-        "import a, {strict as b, default as c} from 'node:assert';
+            assert.ok(baz)" ,),
+		("import {strict} from 'assert';
+            strict(foo)" , "import {strict} from 'assert';
+            strict.ok(foo)" ,),
+		("import {strict as assert} from 'assert';
+            assert(foo)" , "import {strict as assert} from 'assert';
+            assert.ok(foo)" ,),
+		("import a, {strict as b, default as c} from 'node:assert';
             import d, {strict as e, default as f} from 'assert';
             import g, {default as h} from 'node:assert/strict';
             import i, {default as j} from 'assert/strict';
@@ -272,8 +346,7 @@ fn test() {
             g(foo);
             h(foo);
             i(foo);
-            j(foo);",
-        "import a, {strict as b, default as c} from 'node:assert';
+            j(foo);" , "import a, {strict as b, default as c} from 'node:assert';
             import d, {strict as e, default as f} from 'assert';
             import g, {default as h} from 'node:assert/strict';
             import i, {default as j} from 'assert/strict';
@@ -286,14 +359,11 @@ fn test() {
             g.ok(foo);
             h.ok(foo);
             i.ok(foo);
-            j.ok(foo);",
-    ), (
-        "import assert from 'node:assert';
-            assert?.(foo)",
-        "import assert from 'node:assert';
-            assert.ok?.(foo)",
-    ), (
-        "import assert from 'assert';
+            j.ok(foo);" ,),
+		("import assert from 'node:assert';
+            assert?.(foo)" , "import assert from 'node:assert';
+            assert.ok?.(foo)" ,),
+		("import assert from 'assert';
             ((
                 /* comment */ ((
                     /* comment */
@@ -301,8 +371,7 @@ fn test() {
                     /* comment */
                     )) /* comment */
                     (/* comment */ typeof foo === 'string', 'foo must be a string' /** after comment */)
-            ));",
-        "import assert from 'assert';
+            ));" , "import assert from 'assert';
             ((
                 /* comment */ ((
                     /* comment */
@@ -310,8 +379,8 @@ fn test() {
                     /* comment */
                     )) /* comment */
                     (/* comment */ typeof foo === 'string', 'foo must be a string' /** after comment */)
-            ));",
-    )];
+            ));" ,)
+    ];
 
     Tester::new(ConsistentAssert::NAME, ConsistentAssert::PLUGIN, pass, fail)
         .expect_fix(fix)
