@@ -369,6 +369,68 @@ impl<'a> Visit<'a> for TestCase {
     }
 
     fn visit_call_expression(&mut self, expr: &CallExpression<'a>) {
+        // Handle helper calls like testCase(...), testCaseWithOptions(...), testManyCases(...)
+        if let Some(ident) = expr.callee.as_identifier() {
+            let name = &ident.name;
+            if name == "testCase" || name == "testCaseWithOptions" || name == "testManyCases" {
+                // Extract arguments
+                let args = &expr.arguments;
+                // arg0: filename (string or undefined)
+                let filename = args.get(0).and_then(|a| match a {
+                    Argument::StringLiteral(s) => Some(s.value.as_str()),
+                    _ => None,
+                });
+                // arg1: chosenCase or errorMessage or chosenCases
+                let second = args.get(1);
+                // arg2: options or errorMessage
+                let third = args.get(2);
+
+                // Build options JSON if present (either second or third could be the options)
+                let mut options_json: Option<String> = None;
+                if name == "testCaseWithOptions" {
+                    if let Some(Argument::ArrayExpression(array_expr)) = third {
+                        let span = array_expr.span();
+                        let text = span.source_text(self.source_text);
+                        options_json = Some(json::convert_config_to_json_literal(text));
+                    }
+                } else if name == "testManyCases" {
+                    if let Some(arg) = second {
+                        match arg {
+                            Argument::ObjectExpression(obj) | Argument::ArrayExpression(obj) => {
+                                let span = arg.span();
+                                let text = span.source_text(self.source_text);
+                                options_json = Some(json::convert_config_to_json_literal(text));
+                            }
+                            _ => {}
+                        }
+                    }
+                    // if none provided, leave options_json None
+                } else if name == "testCase" {
+                    // second arg is chosenCase string
+                    if let Some(Argument::StringLiteral(s)) = second {
+                        let cases_obj = format!("[{{\"case\": \"{}\"}}]", s.value);
+                        options_json = Some(cases_obj);
+                    }
+                }
+
+                // Set code and filename like testCaseWithOptions does
+                if let Some(fname) = filename {
+                    self.code = Some(format!("/* Filename {} */", fname));
+                    self.filename = Some(fname.to_string());
+                } else {
+                    // Keep code as comment with undefined placeholder to preserve snapshot style
+                    self.code = Some("/* Filename undefined */".to_string());
+                }
+
+                if let Some(opts) = options_json {
+                    // opts may already be a JSON array literal; convert to expected serde JSON
+                    self.config = Some(opts);
+                }
+
+                return;
+            }
+        }
+
         if let Some(member_expr) = expr.callee.as_member_expression()
             && let Expression::ArrayExpression(array_expr) = member_expr.object()
         {
@@ -652,6 +714,35 @@ impl<'a> State<'a> {
         false
     }
 
+    /// Parse a test string and add it as an invalid test
+    /// Returns true if successful, false if parsing failed
+    fn parse_and_add_invalid_test(&mut self, test_str: &str) -> bool {
+        let wrapped = format!("[{}]", test_str);
+        let source_type = SourceType::default();
+
+        let temp_allocator = Allocator::default();
+        let ret = Parser::new(&temp_allocator, &wrapped, source_type).parse();
+
+        if !ret.errors.is_empty() {
+            return false;
+        }
+
+        if let Some(Statement::ExpressionStatement(expr_stmt)) = ret.program.body.first() {
+            if let Expression::ArrayExpression(array_expr) = &expr_stmt.expression {
+                if let Some(first_elem) = array_expr.elements.first() {
+                    if let Some(expr) = first_elem.as_expression() {
+                        let cloned_expr = expr.clone_in(self.allocator);
+                        let expr_ref = self.allocator.alloc(cloned_expr);
+                        self.add_invalid_test(expr_ref);
+                        return true;
+                    }
+                }
+            }
+        }
+
+        false
+    }
+
     fn add_valid_test(&mut self, expr: &'a Expression<'a>) {
         self.valid_tests.push(expr);
         self.expression_to_group_comment_map.insert(expr.span(), self.get_comment());
@@ -702,15 +793,24 @@ impl<'a> Visit<'a> for State<'a> {
                 pushed = true;
                 self.group_comment_stack.push(lit.value.to_string());
             }
+            // AVA-style `test({ valid: [...], invalid: [...] })` should parse the object
+            else if ident.name == "test" {
+                if let Some(Argument::ObjectExpression(obj_expr)) = expr.arguments.first() {
+                    // Visit the object expression to collect `valid`/`invalid` arrays
+                    self.visit_object_expression(obj_expr);
+                    return;
+                }
+            }
         } else if let Expression::StaticMemberExpression(member_expr) = &expr.callee {
             // Handle test.snapshot({ ... })
             if let Expression::Identifier(obj) = &member_expr.object
                 && obj.name == "test"
-                && member_expr.property.name == "snapshot"
-                && let Some(Argument::ObjectExpression(obj_expr)) = expr.arguments.first()
             {
-                self.visit_object_expression(obj_expr);
-                return;
+                // Ignore `test.snapshot(...)` in JS parsing — snapshots are taken from .md
+                if member_expr.property.name == "snapshot" {
+                    return;
+                }
+                // other static member usages fallthrough
             }
         }
 
@@ -782,6 +882,29 @@ impl<'a> Visit<'a> for State<'a> {
                             }
                         }
                     }
+                } else if let Expression::CallExpression(call_expr) = &prop.value {
+                    // Handle array.map(...) or array.flatMap(...) style expansions like
+                    // ['a','b'].map(x => ({ code: `...`, filename: x }))
+                    let span = prop.value.span();
+                    let source = span.source_text(self.source_text);
+                    if let Some(expanded_tests) = execute_array_expression_sandboxed(source) {
+                        let mut added = 0;
+                        let mut failed = 0;
+                        for test_str in expanded_tests {
+                            if self.parse_and_add_valid_test(&test_str) { added += 1; } else { failed += 1; }
+                        }
+                        if added > 0 {
+                            eprintln!(
+                                "✓ Expanded map/flatMap: added {}/{} tests from {}",
+                                added,
+                                added + failed,
+                                if source.len() > 50 { format!("{}...", &source[..50]) } else { source.to_string() }
+                            );
+                        }
+                        if failed > 0 {
+                            self.skipped_valid_tests.push((format!("map/flatMap (expanded {} tests, but {} failed to parse)", added+failed, failed), source.to_string()));
+                        }
+                    }
                 }
 
                 // for eslint-plugin-jsx-a11y
@@ -826,6 +949,29 @@ impl<'a> Visit<'a> for State<'a> {
                             self.skipped_invalid_tests.push(("SpreadElement".to_string(), source));
                         }
                     }
+                } else if let Expression::CallExpression(call_expr) = &prop.value {
+                    // Handle array.map/... expansions for invalid tests as well
+                    let span = prop.value.span();
+                    let source = span.source_text(self.source_text);
+                    if let Some(expanded_tests) = execute_array_expression_sandboxed(source) {
+                        let mut added = 0;
+                        let mut failed = 0;
+                        for test_str in expanded_tests {
+                            if self.parse_and_add_invalid_test(&test_str) { added += 1; } else { failed += 1; }
+                        }
+                        if added > 0 {
+                            eprintln!(
+                                "✓ Expanded map/flatMap (invalid): added {}/{} tests from {}",
+                                added,
+                                added + failed,
+                                if source.len() > 50 { format!("{}...", &source[..50]) } else { source.to_string() }
+                            );
+                        }
+                        if failed > 0 {
+                            self.skipped_invalid_tests.push((format!("map/flatMap (expanded {} tests, but {} failed to parse)", added+failed, failed), source.to_string()));
+                        }
+                    }
+                }
                 }
 
                 // for eslint-plugin-jsx-a11y
@@ -1680,31 +1826,106 @@ fn detect_pattern_type(source: &str) -> &'static str {
 }
 
 /// Generate enhanced FIXME comment with upstream URL and pattern info
+fn extract_helper_declarations(full_source: &str, snippet: &str) -> String {
+    use std::collections::HashSet;
+
+    // Find candidate identifiers from the snippet
+    let ident_re = regex!(r"\b([A-Za-z_]\w+)\b");
+    let mut idents = HashSet::new();
+    for cap in ident_re.captures_iter(snippet) {
+        let id = &cap[1];
+        // skip common words
+        if ["test", "describe", "it", "code", "filename", "options", "errors", "map", "filter", "join"].contains(&id) {
+            continue;
+        }
+        if id.len() > 1 {
+            idents.insert(id.to_string());
+        }
+    }
+
+    if idents.is_empty() {
+        return String::new();
+    }
+
+    let mut helpers = String::new();
+    let lines: Vec<&str> = full_source.lines().collect();
+    for (i, line) in lines.iter().enumerate() {
+        // simple declaration patterns
+        if let Some(cap) = regex!(r"^(?:const|let|var)\s+([A-Za-z_]\w+)").captures(line) {
+            let name = &cap[1];
+            if idents.contains(name) {
+                // include a small window around the declaration for context
+                let start = if i >= 3 { i - 3 } else { 0 };
+                let end = (i + 6).min(lines.len());
+                helpers.push_str("/* Helper: ");
+                helpers.push_str(name);
+                helpers.push_str(" */\n");
+                for j in start..end {
+                    helpers.push_str(lines[j]);
+                    helpers.push_str("\n");
+                }
+                helpers.push_str("\n");
+            }
+        }
+        if let Some(cap) = regex!(r"^function\s+([A-Za-z_]\w+)").captures(line) {
+            let name = &cap[1];
+            if idents.contains(name) {
+                // include full function by scanning until balanced braces
+                let mut depth = 0isize;
+                let mut j = i;
+                while j < lines.len() {
+                    if lines[j].contains('{') { depth += lines[j].matches('{').count() as isize; }
+                    if lines[j].contains('}') { depth -= lines[j].matches('}').count() as isize; }
+                    helpers.push_str(lines[j]); helpers.push_str("\n");
+                    j += 1;
+                    if depth <= 0 { break; }
+                }
+                helpers.push_str("\n");
+            }
+        }
+    }
+
+    helpers
+}
+
 fn generate_enhanced_fixme(
     reason: &str,
-    source: &str,
+    snippet: &str,
     rule_kind: RuleKind,
     rule_name: &str,
+    full_source: &str,
 ) -> String {
-    let pattern = detect_pattern_type(source);
+    let pattern = detect_pattern_type(snippet);
     let upstream_url = get_upstream_test_url(rule_kind, rule_name);
-    let truncated_source =
-        if source.len() > 200 { format!("{}...", &source[..200]) } else { source.to_string() };
+    let truncated = if snippet.len() > 200 { format!("{}...", &snippet[..200]) } else { snippet.to_string() };
 
-    format!(
+    let helpers = extract_helper_declarations(full_source, snippet);
+
+    let mut result = format!(
         "// FIXME: {reason}\n\
          // Pattern: {pattern}\n\
          // Original source:\n\
-         //   {truncated_source}\n\
+         //   {truncated}\n\
          //\n\
          // Upstream tests: {upstream_url}\n\
-         //\n\
-         // TODO: Manually expand these tests or improve generator to handle this pattern",
+         //\n",
         reason = reason,
         pattern = pattern,
-        truncated_source = truncated_source.replace('\n', "\n         //   "),
+        truncated = truncated.replace('\n', "\n         //   "),
         upstream_url = upstream_url
-    )
+    );
+
+    if !helpers.is_empty() {
+        result.push_str("// Helper declarations from original test file:\n");
+        for line in helpers.lines() {
+            result.push_str("// ");
+            result.push_str(line);
+            result.push_str("\n");
+        }
+    }
+
+    result.push_str("// TODO: Manually expand these tests or improve generator to handle this pattern");
+    result
 }
 
 /// Check if a plugin uses snapshot-based test generation (Tier 1)
@@ -1772,9 +1993,27 @@ fn snapshot_codegen(rule_kind: RuleKind, kebab_rule_name: &str) -> Context {
     let mut pass_cases = Vec::new();
     let mut fail_cases = Vec::new();
     let mut fix_cases = Vec::new();
+    let mut any_filename = false;
 
     for test in test_cases {
-        let (code, config, output) = test.to_test_parts();
+        let (mut code, config, output, mut filename) = test.to_test_parts();
+
+        // If filename wasn't provided by the snapshot parser, but the input code
+        // contains a `/* Filename ... */` comment, extract it and clear the code
+        // so generated tuples match ("", None, None, Some(PathBuf::from(...))).
+        if filename.is_none() {
+            use lazy_regex::regex;
+            let re = regex!(r"/\*\s*Filename:?\s*(.+?)\s*\*/");
+            if let Some(cap) = re.captures(&code) {
+                filename = Some(cap[1].trim().to_string());
+                code = String::new();
+            }
+        }
+
+        if filename.is_some() {
+            // record presence of filename for Context
+            any_filename = true;
+        }
 
         // Format code for Rust
         let code_str = format_code_snippet(&code);
@@ -1783,17 +2022,35 @@ fn snapshot_codegen(rule_kind: RuleKind, kebab_rule_name: &str) -> Context {
             .map_or("None".to_string(), |c| format!("Some(serde_json::json!({}))", c));
 
         if test.is_invalid() {
-            // Fail case
-            fail_cases.push(format!("({}, {}, None)", code_str, config_str));
+            // Fail case — include filename if present as Some(PathBuf::from("..."))
+            if let Some(fname) = filename.as_ref() {
+                let fname_literal = format!("Some(PathBuf::from(\"{}\"))", fname);
+                fail_cases.push(format!("({}, {}, {})", code_str, config_str, fname_literal));
+            } else {
+                fail_cases.push(format!("({}, {}, None)", code_str, config_str));
+            }
 
             // Fix case if output exists
             if output.is_some() {
                 let output_str = format_code_snippet(output.as_ref().unwrap());
-                fix_cases.push(format!("({}, {}, {})", code_str, output_str, config_str));
+                if let Some(fname) = filename.as_ref() {
+                    let fname_literal = format!("Some(PathBuf::from(\"{}\"))", fname);
+                    fix_cases.push(format!(
+                        "({}, {}, {}, {})",
+                        code_str, output_str, config_str, fname_literal
+                    ));
+                } else {
+                    fix_cases.push(format!("({}, {}, {})", code_str, output_str, config_str));
+                }
             }
         } else {
             // Pass case
-            pass_cases.push(format!("({}, {}, None)", code_str, config_str));
+            if let Some(fname) = filename.as_ref() {
+                let fname_literal = format!("Some(PathBuf::from(\"{}\"))", fname);
+                pass_cases.push(format!("({}, {}, {})", code_str, config_str, fname_literal));
+            } else {
+                pass_cases.push(format!("({}, {}, None)", code_str, config_str));
+            }
         }
     }
 
@@ -1807,6 +2064,10 @@ fn snapshot_codegen(rule_kind: RuleKind, kebab_rule_name: &str) -> Context {
     let rule_name = kebab_rule_name.replace('-', "_");
     let mut ctx =
         Context::new(rule_kind, &rule_name, pass_cases.join(",\n\t\t"), fail_cases.join(",\n\t\t"));
+
+    if any_filename {
+        ctx = ctx.with_filename(true);
+    }
 
     if !fix_cases.is_empty() {
         ctx = ctx.with_fix_cases(fix_cases.join(",\n\t\t"));
@@ -2032,7 +2293,7 @@ fn js_codegen(
                 } else {
                     let mut result = String::new();
                     for (reason, source) in skipped {
-                        let fixme = generate_enhanced_fixme(reason, source, rule_kind, rule_name);
+                        let fixme = generate_enhanced_fixme(reason, source, rule_kind, rule_name, &body);
                         result.push_str(&fixme);
                         result.push_str("\n");
                     }
@@ -2226,9 +2487,47 @@ fn main() {
 
     // Determine context based on configuration
     // 1. Tier 1: Native Snapshot Codegen (Unicorn/Regexp)
+    // For snapshot-based plugins, merge snapshot.md-derived cases with the JS-parsed cases
     let context = if uses_snapshot_tests(rule_kind) {
         println!("✅ Snapshot codegen succeeded!");
-        snapshot_codegen(rule_kind, &kebab_rule_name)
+        // Parse both snapshot and the JS test file, then merge
+        let snap_ctx = snapshot_codegen(rule_kind, &kebab_rule_name);
+        let js_ctx = js_codegen(rule_kind, &rule_name, &rule_test_path, &rule_src_path, language);
+        // Merge simple: concatenate pass/fail/fix cases and set has_filename if either has it
+        let mut merged = snap_ctx;
+        let mut merged_pass = merged.pass_cases.clone();
+        let mut merged_fail = merged.fail_cases.clone();
+        let mut merged_fix = merged.fix_cases.clone().unwrap_or_default();
+        if !js_ctx.pass_cases.is_empty() {
+            if merged_pass.is_empty() {
+                merged_pass = js_ctx.pass_cases.clone();
+            } else {
+                merged_pass = format!("{},\n{}", merged_pass, js_ctx.pass_cases);
+            }
+        }
+        if !js_ctx.fail_cases.is_empty() {
+            if merged_fail.is_empty() {
+                merged_fail = js_ctx.fail_cases.clone();
+            } else {
+                merged_fail = format!("{},\n{}", merged_fail, js_ctx.fail_cases);
+            }
+        }
+        if let Some(js_fix) = js_ctx.fix_cases {
+            if merged_fix.is_empty() {
+                merged_fix = js_fix;
+            } else {
+                merged_fix = format!("{},\n{}", merged_fix, js_fix);
+            }
+        }
+
+        merged.pass_cases = merged_pass;
+        merged.fail_cases = merged_fail;
+        if !merged_fix.is_empty() {
+            merged.fix_cases = Some(merged_fix);
+        }
+        // if either context had filenames, mark has_filename
+        merged = merged.with_filename(merged.has_filename || js_ctx.has_filename);
+        merged
     }
     // 2. Tier 2: Jest/Vitest Snapshot Codegen
     else if uses_jest_snapshots(rule_kind) {

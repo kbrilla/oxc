@@ -137,12 +137,16 @@ pub fn parse_snapshot_file(content: &str) -> Vec<SnapshotTestCase> {
                 } else {
                     // 2) Try comment pattern inside input code - allow optional colon after Filename
                     let comment_re = Regex::new(r"/\*\s*Filename:?\s*(.+?)\s*\*/").ok();
-                    comment_re.and_then(|r| r.captures(&input_code)).and_then(|cap| Some(cap.get(1).unwrap().as_str().trim().to_string()))
+                    comment_re
+                        .and_then(|r| r.captures(&input_code))
+                        .and_then(|cap| Some(cap.get(1).unwrap().as_str().trim().to_string()))
                 }
             } else {
                 // Fallback to comment pattern
                 let comment_re = Regex::new(r"/\*\s*Filename:?\s*(.+?)\s*\*/").ok();
-                comment_re.and_then(|r| r.captures(&input_code)).and_then(|cap| Some(cap.get(1).unwrap().as_str().trim().to_string()))
+                comment_re
+                    .and_then(|r| r.captures(&input_code))
+                    .and_then(|cap| Some(cap.get(1).unwrap().as_str().trim().to_string()))
             }
         };
 
@@ -335,7 +339,7 @@ mod tests {
         };
 
         // Convert to TestCase parts (code, config, output)
-        let (code, config, output) = snapshot_test.to_test_parts();
+        let (code, config, output, _filename) = snapshot_test.to_test_parts();
 
         // Verify it matches format expected by Context
         assert_eq!(code, "if (foo === 1) {}");
@@ -354,7 +358,7 @@ mod tests {
             output_code: None,
         };
 
-        let (code, config, output) = snapshot_test.to_test_parts();
+        let (code, config, output, _filename) = snapshot_test.to_test_parts();
 
         // Verify options are converted to config
         assert_eq!(code, "if (foo === 1) {}");
@@ -398,7 +402,7 @@ mod tests {
 
         assert_eq!(snapshot_cases.len(), 1);
         assert!(snapshot_cases[0].options.is_some());
-        let (_, config, _) = snapshot_cases[0].to_test_parts();
+        let (_, config, _, _filename) = snapshot_cases[0].to_test_parts();
         assert!(config.unwrap().contains("minimumCases"));
     }
 
@@ -415,7 +419,7 @@ mod tests {
         let snapshot_cases = parse_snapshot_file(snapshot_content);
 
         assert_eq!(snapshot_cases.len(), 1);
-        let (code, _, output) = snapshot_cases[0].to_test_parts();
+        let (code, _, output, _filename) = snapshot_cases[0].to_test_parts();
 
         assert!(code.contains("if (foo === 1)"));
         assert!(output.is_some());

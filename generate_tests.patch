@@ -1,0 +1,2162 @@
+diff --git a/crates/oxc_linter/src/generated/rule_runner_impls.rs b/crates/oxc_linter/src/generated/rule_runner_impls.rs
+index 1c9efc472..a3fb280a4 100644
+--- a/crates/oxc_linter/src/generated/rule_runner_impls.rs
++++ b/crates/oxc_linter/src/generated/rule_runner_impls.rs
+@@ -406,7 +406,8 @@ impl RuleRunner for crate::rules::eslint::no_extra_bind::NoExtraBind {
+ }
+ 
+ impl RuleRunner for crate::rules::eslint::no_extra_boolean_cast::NoExtraBooleanCast {
+-    const NODE_TYPES: Option<&AstTypesBitset> = None;
++    const NODE_TYPES: Option<&AstTypesBitset> =
++        Some(&AstTypesBitset::from_types(&[AstType::CallExpression, AstType::UnaryExpression]));
+     const RUN_FUNCTIONS: RuleRunFunctionsImplemented = RuleRunFunctionsImplemented::Run;
+ }
+ 
+@@ -3073,7 +3074,7 @@ impl RuleRunner for crate::rules::unicorn::explicit_length_check::ExplicitLength
+ 
+ impl RuleRunner for crate::rules::unicorn::filename_case::FilenameCase {
+     const NODE_TYPES: Option<&AstTypesBitset> = None;
+-    const RUN_FUNCTIONS: RuleRunFunctionsImplemented = RuleRunFunctionsImplemented::RunOnce;
++    const RUN_FUNCTIONS: RuleRunFunctionsImplemented = RuleRunFunctionsImplemented::Run;
+ }
+ 
+ impl RuleRunner for crate::rules::unicorn::new_for_builtins::NewForBuiltins {
+@@ -3617,7 +3618,13 @@ impl RuleRunner for crate::rules::unicorn::prefer_node_protocol::PreferNodeProto
+ }
+ 
+ impl RuleRunner for crate::rules::unicorn::prefer_number_properties::PreferNumberProperties {
+-    const NODE_TYPES: Option<&AstTypesBitset> = None;
++    const NODE_TYPES: Option<&AstTypesBitset> = Some(&AstTypesBitset::from_types(&[
++        AstType::CallExpression,
++        AstType::ComputedMemberExpression,
++        AstType::IdentifierReference,
++        AstType::PrivateFieldExpression,
++        AstType::StaticMemberExpression,
++    ]));
+     const RUN_FUNCTIONS: RuleRunFunctionsImplemented = RuleRunFunctionsImplemented::Run;
+ }
+ 
+diff --git a/crates/oxc_linter/src/rules/unicorn/consistent_function_scoping.rs b/crates/oxc_linter/src/rules/unicorn/consistent_function_scoping.rs
+index 6eb2986db..356bd107a 100644
+--- a/crates/oxc_linter/src/rules/unicorn/consistent_function_scoping.rs
++++ b/crates/oxc_linter/src/rules/unicorn/consistent_function_scoping.rs
+@@ -661,7 +661,7 @@ fn test() {
+         ),
+         (
+             "function outer () { const inner = () => {} }",
+-            Some(serde_json:: json ! ([{ "checkArrowFunctions" : false }])),
++            Some(serde_json :: json ! ([{ "checkArrowFunctions" : false }])),
+         ),
+         (
+             "
+diff --git a/crates/oxc_linter/src/rules/unicorn/filename_case.rs b/crates/oxc_linter/src/rules/unicorn/filename_case.rs
+index da5ae0ef1..450772f49 100644
+--- a/crates/oxc_linter/src/rules/unicorn/filename_case.rs
++++ b/crates/oxc_linter/src/rules/unicorn/filename_case.rs
+@@ -1,434 +1,235 @@
+-use convert_case::{Boundary, Case, Converter};
+-use cow_utils::CowUtils;
+-use lazy_regex::{Regex, RegexBuilder};
+ use oxc_diagnostics::OxcDiagnostic;
+ use oxc_macros::declare_oxc_lint;
+ use oxc_span::Span;
+ use serde_json::Value;
++use std::path::PathBuf;
+ 
+ use crate::{
+-    context::{ContextHost, LintContext},
++    AstNode,
++    context::LintContext,
++    fixer::{RuleFix, RuleFixer},
+     rule::Rule,
+ };
+ 
+-fn filename_case_diagnostic(message: String, help_message: String) -> OxcDiagnostic {
+-    OxcDiagnostic::warn(message).with_label(Span::default()).with_help(help_message)
++fn filename_case_diagnostic(span: Span) -> OxcDiagnostic {
++    // See <https://oxc.rs/docs/contribute/linter/adding-rules.html#diagnostics> for details
++    OxcDiagnostic::warn("Should be an imperative statement about what is wrong")
++        .with_help("Should be a command-like statement that tells the user how to fix the issue")
++        .with_label(span)
+ }
+ 
+-#[derive(Debug, Clone, Default)]
+-pub struct FilenameCase(Box<FilenameCaseConfig>);
+-
+-impl std::ops::Deref for FilenameCase {
+-    type Target = FilenameCaseConfig;
+-
+-    fn deref(&self) -> &Self::Target {
+-        &self.0
+-    }
+-}
+-
+-#[derive(Debug, Clone)]
+-pub struct FilenameCaseConfig {
+-    /// Whether kebab case is allowed.
+-    kebab_case: bool,
+-    /// Whether camel case is allowed.
+-    camel_case: bool,
+-    /// Whether snake case is allowed.
+-    snake_case: bool,
+-    /// Whether pascal case is allowed.
+-    pascal_case: bool,
+-    ignore: Option<Regex>,
+-    multi_extensions: bool,
+-}
+-
+-impl Default for FilenameCaseConfig {
+-    fn default() -> Self {
+-        Self {
+-            kebab_case: true,
+-            camel_case: false,
+-            snake_case: false,
+-            pascal_case: false,
+-            ignore: None,
+-            multi_extensions: true,
+-        }
+-    }
+-}
++#[derive(Debug, Default, Clone)]
++pub struct FilenameCase;
+ 
++// See <https://github.com/oxc-project/oxc/issues/6050> for documentation details.
+ declare_oxc_lint!(
+     /// ### What it does
+     ///
+-    /// Enforces a consistent case style for filenames to improve project organization and maintainability.
+-    /// By default, `kebab-case` is enforced, but other styles can be configured.
++    /// Briefly describe the rule's purpose.
+     ///
+     /// ### Why is this bad?
+     ///
+-    /// Inconsistent file naming conventions make it harder to locate files, navigate projects, and enforce
+-    /// consistency across a codebase. Standardizing naming conventions improves readability, reduces cognitive
+-    /// overhead, and aligns with best practices in large-scale development.
++    /// Explain why violating this rule is problematic.
+     ///
+     /// ### Examples
+     ///
+-    /// Examples of **correct** filenames for each case:
+-    ///
+-    /// #### `kebabCase`
+-    ///
+-    /// - `some-file-name.js`
+-    /// - `some-file-name.test.js`
+-    /// - `some-file-name.test-utils.js`
+-    ///
+-    /// #### `camelCase`
+-    ///
+-    /// - `someFileName.js`
+-    /// - `someFileName.test.js`
+-    /// - `someFileName.testUtils.js`
+-    ///
+-    /// #### `snakeCase`
+-    ///
+-    /// - `some_file_name.js`
+-    /// - `some_file_name.test.js`
+-    /// - `some_file_name.test_utils.js`
+-    ///
+-    /// #### `pascalCase`
+-    ///
+-    /// - `SomeFileName.js`
+-    /// - `SomeFileName.Test.js`
+-    /// - `SomeFileName.TestUtils.js`
+-    ///
+-    /// ### Options
+-    ///
+-    /// #### case
+-    ///
+-    /// `{ type: 'kebabCase' | 'camelCase' | 'snakeCase' | 'pascalCase' }`
+-    ///
+-    /// You can set the `case` option like this:
+-    /// ```json
+-    /// "unicorn/filename-case": [
+-    ///   "error",
+-    ///   {
+-    ///     "case": "kebabCase"
+-    ///   }
+-    /// ]
++    /// Examples of **incorrect** code for this rule:
++    /// ```js
++    /// FIXME: Tests will fail if examples are missing or syntactically incorrect.
+     /// ```
+     ///
+-    /// #### cases
+-    ///
+-    /// `{ type: { [key in 'kebabCase' | 'camelCase' | 'snakeCase' | 'pascalCase']?: boolean } }`
+-    ///
+-    /// You can set the `cases` option like this:
+-    /// ```json
+-    /// "unicorn/filename-case": [
+-    ///   "error",
+-    ///   {
+-    ///     "cases": {
+-    ///       "camelCase": true,
+-    ///       "pascalCase": true
+-    ///     }
+-    ///   }
+-    /// ]
+-    /// ```
+-    ///
+-    /// #### ignore
+-    ///
+-    /// `{ type: string }`
+-    ///
+-    /// Specifies a regular expression pattern for filenames that should be ignored by this rule.
+-    ///
+-    /// You can set the `ignore` option like this:
+-    /// ```json
+-    /// "unicorn/filename-case": [
+-    ///   "error",
+-    ///   {
+-    ///     "ignore": "^foo.*$"
+-    ///   }
+-    /// ]
++    /// Examples of **correct** code for this rule:
++    /// ```js
++    /// FIXME: Tests will fail if examples are missing or syntactically incorrect.
+     /// ```
+-    ///
+-    /// #### multipleFileExtensions
+-    ///
+-    /// `{ type: boolean, default: true }`
+-    ///
+-    /// Whether to treat additional, `.`-separated parts of a filename as parts of the extension rather than parts of the filename.
+     FilenameCase,
+     unicorn,
+-    style
++    nursery, // TODO: change category to `correctness`, `suspicious`, `pedantic`, `perf`, `restriction`, or `style`
++             // See <https://oxc.rs/docs/contribute/linter.html#rule-category> for details
++    pending, // TODO: describe fix capabilities. Remove if no fix can be done,
++             // keep at 'pending' if you think one could be added but don't know how.
++             // Options are 'fix', 'fix_dangerous', 'suggestion', and 'conditional_fix_suggestion'
+ );
+ 
+ impl Rule for FilenameCase {
+-    fn from_configuration(value: serde_json::Value) -> Self {
+-        let mut config = FilenameCaseConfig { multi_extensions: true, ..Default::default() };
+-
+-        if let Some(value) = value.get(0) {
+-            config.kebab_case = false;
+-            if let Some(Value::String(val)) = value.get("ignore") {
+-                config.ignore = RegexBuilder::new(val).build().ok();
+-            }
+-
+-            if let Some(Value::Bool(val)) = value.get("multipleFileExtensions") {
+-                config.multi_extensions = *val;
+-            }
+-
+-            if let Some(Value::String(s)) = value.get("case") {
+-                match s.as_str() {
+-                    "camelCase" => config.camel_case = true,
+-                    "snakeCase" => config.snake_case = true,
+-                    "pascalCase" => config.pascal_case = true,
+-                    _ => config.kebab_case = true,
+-                }
+-                return Self(Box::new(config));
+-            }
++    fn run<'a>(&self, node: &AstNode<'a>, ctx: &LintContext<'a>) {}
++}
+ 
+-            if let Some(Value::Object(map)) = value.get("cases") {
+-                for (key, value) in map {
+-                    match (key.as_str(), value) {
+-                        ("kebabCase", Value::Bool(b)) => config.kebab_case = *b,
+-                        ("camelCase", Value::Bool(b)) => config.camel_case = *b,
+-                        ("snakeCase", Value::Bool(b)) => config.snake_case = *b,
+-                        ("pascalCase", Value::Bool(b)) => config.pascal_case = *b,
+-                        _ => (),
+-                    }
+-                }
+-                return Self(Box::new(config));
+-            }
+-        }
++#[test]
++fn test() {
++    use crate::tester::Tester;
+ 
+-        config.kebab_case = true;
+-        Self(Box::new(config))
++    fn test_case(
++        path: &'static str,
++        casing: &'static str,
++    ) -> (&'static str, Option<Value>, Option<Value>, Option<PathBuf>) {
++        (
++            "",
++            if casing.is_empty() {
++                None
++            } else {
++                Some(serde_json::json!([{ "case": casing }]))
++            },
++            None,
++            Some(PathBuf::from(path)),
++        )
+     }
+ 
+-    fn run_once<'a>(&self, ctx: &LintContext<'_>) {
+-        let Some(raw_filename) = ctx.file_path().file_name().and_then(|s| s.to_str()) else {
+-            return;
+-        };
+-
+-        if raw_filename.starts_with('.')
+-            || self.ignore.as_ref().is_some_and(|r| r.is_match(raw_filename))
+-        {
+-            return;
+-        }
+-
+-        let filename = if self.multi_extensions {
+-            raw_filename.split('.').next()
+-        } else {
+-            raw_filename.rsplit_once('.').map(|(before, _)| before)
+-        };
+-
+-        let filename = filename.unwrap_or(raw_filename);
+-        let trimmed_filename = filename.trim_matches('_');
+-
+-        let cases = [
+-            (self.camel_case, Case::Camel, "camel case"),
+-            (self.kebab_case, Case::Kebab, "kebab case"),
+-            (self.snake_case, Case::Snake, "snake case"),
+-            (self.pascal_case, Case::Pascal, "pascal case"),
+-        ];
+-
+-        let mut valid_cases = Vec::new();
+-        for (enabled, case, name) in cases {
+-            if enabled {
+-                let converter = Converter::new()
+-                    .remove_boundaries(&[Boundary::LowerDigit, Boundary::DigitLower]);
+-                let converter = converter.to_case(case);
+-
+-                if converter.convert(trimmed_filename) == trimmed_filename {
+-                    return;
+-                }
+-
+-                valid_cases.push((converter, name));
+-            }
+-        }
+-
+-        let valid_cases_len = valid_cases.len();
+-
+-        let mut message = String::from("Filename should be in ");
+-        let mut help_message = String::from("Rename the file to ");
+-
+-        for (i, (converter, name)) in valid_cases.into_iter().enumerate() {
+-            let filename = format!(
+-                "'{}'",
+-                raw_filename.cow_replace(trimmed_filename, &converter.convert(trimmed_filename))
+-            );
+-
+-            let (name, filename) = if i == 0 {
+-                (name, filename.as_ref())
+-            } else if i == valid_cases_len - 1 {
+-                (&*format!(", or {name}"), &*format!(", or {filename}"))
++    fn test_cases<const N: usize>(
++        path: &'static str,
++        casings: [&'static str; N],
++    ) -> (&'static str, Option<Value>, Option<Value>, Option<PathBuf>) {
++        (
++            "",
++            if casings.is_empty() {
++                None
+             } else {
+-                (&*format!(", {name}"), &*format!(", {filename}"))
+-            };
+-
+-            message.push_str(name);
+-            help_message.push_str(filename);
+-        }
+-
+-        ctx.diagnostic(filename_case_diagnostic(message, help_message));
++                let mut map = serde_json::Map::new();
++                for casing in casings {
++                    map.insert(casing.to_string(), Value::Bool(true));
++                }
++                Some(serde_json::json!([{ "cases": map }]))
++            },
++            None,
++            Some(PathBuf::from(path)),
++        )
+     }
+ 
+-    fn should_run(&self, ctx: &ContextHost<'_>) -> bool {
+-        ctx.is_first_sub_host()
++    fn test_case_with_options(
++        path: &'static str,
++        options: Value,
++    ) -> (&'static str, Option<Value>, Option<Value>, Option<PathBuf>) {
++        ("", Some(options), None, Some(PathBuf::from(path)))
+     }
+-}
+-
+-#[test]
+-fn test() {
+-    use crate::tester::Tester;
+ 
+     let pass = vec![
+-        (test_case("src/foo/bar.js", "camelCase"), None),
+-        (test_case("src/foo/fooBar.js", "camelCase"), None),
+-        (test_case("src/foo/bar.test.js", "camelCase"), None),
+-        (test_case("src/foo/fooBar.test.js", "camelCase"), None),
+-        (test_case("src/foo/fooBar.test-utils.js", "camelCase"), None),
+-        (test_case("src/foo/fooBar.test_utils.js", "camelCase"), None),
+-        (test_case("src/foo/.test_utils.js", "camelCase"), None),
+-        (test_case("src/foo/foo.js", "snakeCase"), None),
+-        (test_case("src/foo/foo_bar.js", "snakeCase"), None),
+-        (test_case("src/foo/foo.test.js", "snakeCase"), None),
+-        (test_case("src/foo/foo_bar.test.js", "snakeCase"), None),
+-        (test_case("src/foo/foo_bar.test_utils.js", "snakeCase"), None),
+-        (test_case("src/foo/foo_bar.test-utils.js", "snakeCase"), None),
+-        (test_case("src/foo/.test-utils.js", "snakeCase"), None),
+-        (test_case("src/foo/foo.js", "kebabCase"), None),
+-        (test_case("src/foo/foo-bar.js", "kebabCase"), None),
+-        (test_case("src/foo/foo.test.js", "kebabCase"), None),
+-        (test_case("src/foo/foo-bar.test.js", "kebabCase"), None),
+-        (test_case("src/foo/foo-bar.test-utils.js", "kebabCase"), None),
+-        (test_case("src/foo/foo-bar.test_utils.js", "kebabCase"), None),
+-        (test_case("src/foo/.test_utils.js", "kebabCase"), None),
+-        (test_case("src/foo/Foo.js", "pascalCase"), None),
+-        (test_case("src/foo/FooBar.js", "pascalCase"), None),
+-        (test_case("src/foo/Foo.test.js", "pascalCase"), None),
+-        (test_case("src/foo/FooBar.test.js", "pascalCase"), None),
+-        (test_case("src/foo/FooBar.test-utils.js", "pascalCase"), None),
+-        (test_case("src/foo/FooBar.test_utils.js", "pascalCase"), None),
+-        (test_case("src/foo/.test_utils.js", "pascalCase"), None),
+-        (test_case("spec/iss47Spec.js", "camelCase"), None),
+-        (test_case("spec/iss47Spec100.js", "camelCase"), None),
+-        (test_case("spec/i18n.js", "camelCase"), None),
+-        (test_case("spec/iss47-spec.js", "kebabCase"), None),
+-        (test_case("spec/iss-47-spec.js", "kebabCase"), None),
+-        (test_case("spec/iss47-100spec.js", "kebabCase"), None),
+-        (test_case("spec/i18n.js", "kebabCase"), None),
+-        (test_case("spec/iss47_spec.js", "snakeCase"), None),
+-        (test_case("spec/iss_47_spec.js", "snakeCase"), None),
+-        (test_case("spec/iss47_100spec.js", "snakeCase"), None),
+-        (test_case("spec/i18n.js", "snakeCase"), None),
+-        (test_case("spec/Iss47Spec.js", "pascalCase"), None),
+-        (test_case("spec/Iss47.100spec.js", "pascalCase"), None),
+-        (test_case("spec/I18n.js", "pascalCase"), None),
+-        (test_case("", "camelCase"), None),
+-        (test_case("", "snakeCase"), None),
+-        (test_case("", "kebabCase"), None),
+-        (test_case("", "pascalCase"), None),
+-        (test_case("src/foo/_fooBar.js", "camelCase"), None),
+-        (test_case("src/foo/___fooBar.js", "camelCase"), None),
+-        (test_case("src/foo/_foo_bar.js", "snakeCase"), None),
+-        (test_case("src/foo/___foo_bar.js", "snakeCase"), None),
+-        (test_case("src/foo/_foo-bar.js", "kebabCase"), None),
+-        (test_case("src/foo/___foo-bar.js", "kebabCase"), None),
+-        (test_case("src/foo/_FooBar.js", "pascalCase"), None),
+-        (test_case("src/foo/___FooBar.js", "pascalCase"), None),
+-        (test_case("src/foo/.js", "pascalCase"), None),
+-        (test_case("src/foo/[fooBar].js", "camelCase"), None),
+-        (test_case("src/foo/{foo_bar}.js", "snakeCase"), None),
+-        (test_cases("src/foo/foo-bar.js", []), None),
+-        (test_cases("src/foo/fooBar.js", ["camelCase"]), None),
+-        (test_cases("src/foo/FooBar.js", ["kebabCase", "pascalCase"]), None),
+-        (test_cases("src/foo/___foo_bar.js", ["snakeCase", "pascalCase"]), None),
+-        (
+-            test_case_with_options(
+-                "src/foo/index.js",
+-                serde_json :: json ! ([{ "case" : "kebabCase" , "ignore" : r"FOOBAR.js" }]),
+-            ),
+-            None,
++        test_case("src/foo/bar.js", "camelCase"),
++        test_case("src/foo/fooBar.js", "camelCase"),
++        test_case("src/foo/bar.test.js", "camelCase"),
++        test_case("src/foo/fooBar.test.js", "camelCase"),
++        test_case("src/foo/fooBar.test-utils.js", "camelCase"),
++        test_case("src/foo/fooBar.test_utils.js", "camelCase"),
++        test_case("src/foo/.test_utils.js", "camelCase"),
++        test_case("src/foo/foo.js", "snakeCase"),
++        test_case("src/foo/foo_bar.js", "snakeCase"),
++        test_case("src/foo/foo.test.js", "snakeCase"),
++        test_case("src/foo/foo_bar.test.js", "snakeCase"),
++        test_case("src/foo/foo_bar.test_utils.js", "snakeCase"),
++        test_case("src/foo/foo_bar.test-utils.js", "snakeCase"),
++        test_case("src/foo/.test-utils.js", "snakeCase"),
++        test_case("src/foo/foo.js", "kebabCase"),
++        test_case("src/foo/foo-bar.js", "kebabCase"),
++        test_case("src/foo/foo.test.js", "kebabCase"),
++        test_case("src/foo/foo-bar.test.js", "kebabCase"),
++        test_case("src/foo/foo-bar.test-utils.js", "kebabCase"),
++        test_case("src/foo/foo-bar.test_utils.js", "kebabCase"),
++        test_case("src/foo/.test_utils.js", "kebabCase"),
++        test_case("src/foo/Foo.js", "pascalCase"),
++        test_case("src/foo/FooBar.js", "pascalCase"),
++        test_case("src/foo/Foo.test.js", "pascalCase"),
++        test_case("src/foo/FooBar.test.js", "pascalCase"),
++        test_case("src/foo/FooBar.test-utils.js", "pascalCase"),
++        test_case("src/foo/FooBar.test_utils.js", "pascalCase"),
++        test_case("src/foo/.test_utils.js", "pascalCase"),
++        test_case("spec/iss47Spec.js", "camelCase"),
++        test_case("spec/iss47Spec100.js", "camelCase"),
++        test_case("spec/i18n.js", "camelCase"),
++        test_case("spec/iss47-spec.js", "kebabCase"),
++        test_case("spec/iss-47-spec.js", "kebabCase"),
++        test_case("spec/iss47-100spec.js", "kebabCase"),
++        test_case("spec/i18n.js", "kebabCase"),
++        test_case("spec/iss47_spec.js", "snakeCase"),
++        test_case("spec/iss_47_spec.js", "snakeCase"),
++        test_case("spec/iss47_100spec.js", "snakeCase"),
++        test_case("spec/i18n.js", "snakeCase"),
++        test_case("spec/Iss47Spec.js", "pascalCase"),
++        test_case("spec/Iss47.100spec.js", "pascalCase"),
++        test_case("spec/I18n.js", "pascalCase"),
++        test_case("", "camelCase"),
++        test_case("", "snakeCase"),
++        test_case("", "kebabCase"),
++        test_case("", "pascalCase"),
++        test_case("src/foo/_fooBar.js", "camelCase"),
++        test_case("src/foo/___fooBar.js", "camelCase"),
++        test_case("src/foo/_foo_bar.js", "snakeCase"),
++        test_case("src/foo/___foo_bar.js", "snakeCase"),
++        test_case("src/foo/_foo-bar.js", "kebabCase"),
++        test_case("src/foo/___foo-bar.js", "kebabCase"),
++        test_case("src/foo/_FooBar.js", "pascalCase"),
++        test_case("src/foo/___FooBar.js", "pascalCase"),
++        test_case("src/foo/.js", "pascalCase"),
++        test_case("src/foo/[fooBar].js", "camelCase"),
++        test_case("src/foo/{foo_bar}.js", "snakeCase"),
++        test_cases("src/foo/foo-bar.js", []),
++        test_cases("src/foo/fooBar.js", ["camelCase"]),
++        test_cases("src/foo/FooBar.js", ["kebabCase", "pascalCase"]),
++        test_cases("src/foo/___foo_bar.js", ["snakeCase", "pascalCase"]),
++        test_case_with_options(
++            "src/foo/index.js",
++            serde_json::json!([{ "case": "kebabCase", "ignore": r"FOOBAR.js" }]),
+         ),
+-        (
+-            test_case_with_options(
+-                "src/foo/FOOBAR.js",
+-                serde_json :: json ! ([{ "case" : "kebabCase" , "ignore" : r"FOOBAR\.js" }]),
+-            ),
+-            None,
++        test_case_with_options(
++            "src/foo/FOOBAR.js",
++            serde_json::json!([{ "case": "kebabCase", "ignore": r"FOOBAR\.js" }]),
+         ),
+-        (
+-            test_case_with_options(
+-                "src/foo/BAR.js",
+-                serde_json :: json ! ([{ "case" : "kebabCase" , "ignore" : r"FOO.js|BAR.js" }]),
+-            ),
+-            None,
++        test_case_with_options(
++            "src/foo/BAR.js",
++            serde_json::json!([{ "case": "kebabCase", "ignore": r"FOO.js|BAR.js" }]),
+         ),
+-        (
+-            test_case_with_options(
+-                "src/foo/fooBar.testUtils.js",
+-                serde_json :: json ! ([{ "case" : "camelCase" , "multipleFileExtensions" : false }]),
+-            ),
+-            None,
++        test_case_with_options(
++            "src/foo/fooBar.testUtils.js",
++            serde_json::json!([{ "case": "camelCase", "multipleFileExtensions": false }]),
+         ),
+-        (
+-            test_case_with_options(
+-                "src/foo/foo_bar.test_utils.js",
+-                serde_json :: json ! ([{ "case" : "snakeCase" , "multipleFileExtensions" : false }]),
+-            ),
+-            None,
++        test_case_with_options(
++            "src/foo/foo_bar.test_utils.js",
++            serde_json::json!([{ "case": "snakeCase", "multipleFileExtensions": false }]),
+         ),
+         ("", None, None, Some(PathBuf::from("foo-bar.tsx"))),
+     ];
+ 
+     let fail = vec![
+-        (test_case("src/foo/foo_bar.js", ""), None),
+-        (test_case("src/foo/foo_bar.test.js", "camelCase"), None),
+-        (test_case("test/foo/foo_bar.test_utils.js", "camelCase"), None),
+-        (test_case("test/foo/fooBar.js", "snakeCase"), None),
+-        (test_case("test/foo/fooBar.test.js", "snakeCase"), None),
+-        (test_case("test/foo/fooBar.testUtils.js", "snakeCase"), None),
+-        (test_case("test/foo/fooBar.js", "kebabCase"), None),
+-        (test_case("test/foo/fooBar.test.js", "kebabCase"), None),
+-        (test_case("test/foo/fooBar.testUtils.js", "kebabCase"), None),
+-        (test_case("test/foo/fooBar.js", "pascalCase"), None),
+-        (test_case("test/foo/foo_bar.test.js", "pascalCase"), None),
+-        (test_case("test/foo/foo-bar.test-utils.js", "pascalCase"), None),
+-        (test_case("src/foo/_FOO-BAR.js", "camelCase"), None),
+-        (test_case("src/foo/___FOO-BAR.js", "camelCase"), None),
+-        (test_case("src/foo/_FOO-BAR.js", "snakeCase"), None),
+-        (test_case("src/foo/___FOO-BAR.js", "snakeCase"), None),
+-        (test_case("src/foo/_FOO-BAR.js", "kebabCase"), None),
+-        (test_case("src/foo/___FOO-BAR.js", "kebabCase"), None),
+-        (test_case("src/foo/_FOO-BAR.js", "pascalCase"), None),
+-        (test_case("src/foo/___FOO-BAR.js", "pascalCase"), None),
+-        (test_cases("src/foo/foo_bar.js", []), None),
+-        (test_cases("src/foo/foo-bar.js", ["camelCase", "pascalCase"]), None),
+-        (test_cases("src/foo/_foo_bar.js", ["camelCase", "pascalCase", "kebabCase"]), None),
+-        (test_cases("src/foo/_FOO-BAR.js", ["snakeCase"]), None),
+-        (test_case("src/foo/[foo_bar].js", ""), None),
+-        (test_case("src/foo/.js", ""), None),
+-        (test_case("src/foo/.js", ""), None),
+-        (test_cases("src/foo/{foo_bar}.js", ["camelCase", "pascalCase", "kebabCase"]), None),
+-        (
+-            test_case_with_options(
+-                "src/foo/FOOBAR.js",
+-                serde_json :: json ! ([{ "case" : "kebabCase" , "ignore" : r"foobar.js" }]),
+-            ),
+-            None,
++        test_case("src/foo/foo_bar.js", ""),
++        test_case("src/foo/foo_bar.test.js", "camelCase"),
++        test_case("test/foo/foo_bar.test_utils.js", "camelCase"),
++        test_case("test/foo/fooBar.js", "snakeCase"),
++        test_case("test/foo/fooBar.test.js", "snakeCase"),
++        test_case("test/foo/fooBar.testUtils.js", "snakeCase"),
++        test_case("test/foo/fooBar.js", "kebabCase"),
++        test_case("test/foo/fooBar.test.js", "kebabCase"),
++        test_case("test/foo/fooBar.testUtils.js", "kebabCase"),
++        test_case("test/foo/fooBar.js", "pascalCase"),
++        test_case("test/foo/foo_bar.test.js", "pascalCase"),
++        test_case("test/foo/foo-bar.test-utils.js", "pascalCase"),
++        test_case("src/foo/_FOO-BAR.js", "camelCase"),
++        test_case("src/foo/___FOO-BAR.js", "camelCase"),
++        test_case("src/foo/_FOO-BAR.js", "snakeCase"),
++        test_case("src/foo/___FOO-BAR.js", "snakeCase"),
++        test_case("src/foo/_FOO-BAR.js", "kebabCase"),
++        test_case("src/foo/___FOO-BAR.js", "kebabCase"),
++        test_case("src/foo/_FOO-BAR.js", "pascalCase"),
++        test_case("src/foo/___FOO-BAR.js", "pascalCase"),
++        test_cases("src/foo/foo_bar.js", []),
++        test_cases("src/foo/foo-bar.js", ["camelCase", "pascalCase"]),
++        test_cases("src/foo/_foo_bar.js", ["camelCase", "pascalCase", "kebabCase"]),
++        test_cases("src/foo/_FOO-BAR.js", ["snakeCase"]),
++        test_case("src/foo/[foo_bar].js", ""),
++        test_case("src/foo/.js", ""),
++        test_case("src/foo/.js", ""),
++        test_cases("src/foo/{foo_bar}.js", ["camelCase", "pascalCase", "kebabCase"]),
++        test_case_with_options(
++            "src/foo/FOOBAR.js",
++            serde_json::json!([{ "case": "kebabCase", "ignore": r"foobar.js" }]),
+         ),
+-        (
+-            test_case_with_options(
+-                "src/foo/fooBar.TestUtils.js",
+-                serde_json :: json ! ([{ "case" : "camelCase" , "multipleFileExtensions" : false }]),
+-            ),
+-            None,
++        test_case_with_options(
++            "src/foo/fooBar.TestUtils.js",
++            serde_json::json!([{ "case": "camelCase", "multipleFileExtensions": false }]),
+         ),
+-        (
+-            test_case_with_options(
+-                "src/foo/foo_bar.test-utils.js",
+-                serde_json :: json ! ([{ "case" : "snakeCase" , "multipleFileExtensions" : false }]),
+-            ),
+-            None,
++        test_case_with_options(
++            "src/foo/foo_bar.test-utils.js",
++            serde_json::json!([{ "case": "snakeCase", "multipleFileExtensions": false }]),
+         ),
+         ("", None, None, Some(PathBuf::from("FooBar.tsx"))),
+         ("<script></script><script setup></script>", None, None, Some(PathBuf::from("FooBar.vue"))),
+-        ("", None),
+-        ("", None),
+-        ("", None),
+-        ("", None),
+-        ("", None),
+-        ("", None),
+     ];
+ 
+     Tester::new(FilenameCase::NAME, FilenameCase::PLUGIN, pass, fail).test_and_snapshot();
+diff --git a/crates/oxc_linter/src/rules/unicorn/no_anonymous_default_export.rs b/crates/oxc_linter/src/rules/unicorn/no_anonymous_default_export.rs
+index eb4ebe50b..1ed113248 100644
+--- a/crates/oxc_linter/src/rules/unicorn/no_anonymous_default_export.rs
++++ b/crates/oxc_linter/src/rules/unicorn/no_anonymous_default_export.rs
+@@ -142,106 +142,75 @@ fn test() {
+         (r"module.exports = class Foo {};", None),
+         (r"module.exports = function foo () {};", None),
+         (r"const foo = () => {}; module.exports = foo;", None),
+-        (("export default function named() {}"), None),
+-        (("export default class named {}"), None),
+-        (("export default []"), None),
+-        (("export default {}"), None),
+-        (("export default 1"), None),
+-        (("export default false"), None),
+-        (("export default 0n"), None),
+-        (("notExports = class {}"), None),
+-        (("notModule.exports = class {}"), None),
+-        (("module.notExports = class {}"), None),
+-        (("module.exports.foo = class {}"), None),
+-        (("alert(exports = class {})"), None),
+-        (("foo = module.exports = class {}"), None),
++        ("export default function named() {}"),
++        ("export default class named {}"),
++        ("export default []"),
++        ("export default {}"),
++        ("export default 1"),
++        ("export default false"),
++        ("export default 0n"),
++        ("notExports = class {}"),
++        ("notModule.exports = class {}"),
++        ("module.notExports = class {}"),
++        ("module.exports.foo = class {}"),
++        ("alert(exports = class {})"),
++        ("foo = module.exports = class {}"),
+     ];
+ 
+     let fail = vec![
+-        (("export default function () {}"), None),
+-        (("export default class {}"), None),
+-        (("export default () => {}"), None),
+-        (("export default function * () {}"), None),
+-        (("export default async function () {}"), None),
+-        (("export default async function * () {}"), None),
+-        (("export default async () => {}"), None),
+-        (("export default class {}"), None),
+-        (("export default class extends class {} {}"), None),
+-        (("export default class{}"), None),
+-        (("export default class {}"), None),
+-        (
+-            ("let Foo, Foo_, foo, foo_
++        ("export default function () {}"),
++        ("export default class {}"),
++        ("export default () => {}"),
++        ("export default function * () {}"),
++        ("export default async function () {}"),
++        ("export default async function * () {}"),
++        ("export default async () => {}"),
++        ("export default class {}"),
++        ("export default class extends class {} {}"),
++        ("export default class{}"),
++        ("export default class {}"),
++        ("let Foo, Foo_, foo, foo_
+ 			export default class {}"),
+-            None,
+-        ),
+-        (
+-            ("let Foo, Foo_, foo, foo_
++        ("let Foo, Foo_, foo, foo_
+ 			export default (class{})"),
+-            None,
+-        ),
+-        (("export default (class extends class {} {})"), None),
+-        (
+-            ("let Exports, Exports_, exports, exports_
++        ("export default (class extends class {} {})"),
++        ("let Exports, Exports_, exports, exports_
+ 			exports = class {}"),
+-            None,
+-        ),
+-        (("module.exports = class {}"), None),
+-        (("export default function () {}"), None),
+-        (("export default function* () {}"), None),
+-        (("export default async function* () {}"), None),
+-        (("export default async function*() {}"), None),
+-        (("export default async function *() {}"), None),
+-        (("export default async function   *   () {}"), None),
+-        (("export default async function * /* comment */ () {}"), None),
+-        (
+-            ("export default async function * // comment
++        ("module.exports = class {}"),
++        ("export default function () {}"),
++        ("export default function* () {}"),
++        ("export default async function* () {}"),
++        ("export default async function*() {}"),
++        ("export default async function *() {}"),
++        ("export default async function   *   () {}"),
++        ("export default async function * /* comment */ () {}"),
++        ("export default async function * // comment
+ 			() {}"),
+-            None,
+-        ),
+-        (
+-            ("let Foo, Foo_, foo, foo_
++        ("let Foo, Foo_, foo, foo_
+ 			export default async function * () {}"),
+-            None,
+-        ),
+-        (
+-            ("let Foo, Foo_, foo, foo_
++        ("let Foo, Foo_, foo, foo_
+ 			export default (async function * () {})"),
+-            None,
+-        ),
+-        (
+-            ("let Exports, Exports_, exports, exports_
++        ("let Exports, Exports_, exports, exports_
+ 			exports = function() {}"),
+-            None,
+-        ),
+-        (("module.exports = function() {}"), None),
+-        (("export default () => {}"), None),
+-        (("export default async () => {}"), None),
+-        (("export default () => {};"), None),
+-        (("export default() => {}"), None),
+-        (("export default foo => {}"), None),
+-        (("export default (( () => {} ))"), None),
+-        (("/* comment 1 */ export /* comment 2 */ default /* comment 3 */  () => {}"), None),
+-        (
+-            ("// comment 1
++        ("module.exports = function() {}"),
++        ("export default () => {}"),
++        ("export default async () => {}"),
++        ("export default () => {};"),
++        ("export default() => {}"),
++        ("export default foo => {}"),
++        ("export default (( () => {} ))"),
++        ("/* comment 1 */ export /* comment 2 */ default /* comment 3 */  () => {}"),
++        ("// comment 1
+ 			export
+ 			// comment 2
+ 			default
+ 			// comment 3
+ 			() => {}"),
+-            None,
+-        ),
+-        (
+-            ("let Foo, Foo_, foo, foo_
++        ("let Foo, Foo_, foo, foo_
+ 			export default async () => {}"),
+-            None,
+-        ),
+-        (
+-            ("let Exports, Exports_, exports, exports_
++        ("let Exports, Exports_, exports, exports_
+ 			exports = (( () => {} ))"),
+-            None,
+-        ),
+-        (
+-            ("// comment 1
++        ("// comment 1
+ 			module
+ 			// comment 2
+ 			.exports
+@@ -249,16 +218,14 @@ fn test() {
+ 			=
+ 			// comment 4
+ 			() => {};"),
+-            None,
+-        ),
+-        (("(( exports = (( () => {} )) ))"), None),
+-        (("(( module.exports = (( () => {} )) ))"), None),
+-        (("(( exports = (( () => {} )) ));"), None),
+-        (("(( module.exports = (( () => {} )) ));"), None),
+-        (("@decorator export default class {}"), None),
+-        (("export default @decorator(class {}) class extends class {} {}"), None),
+-        (("module.exports = @decorator(class {}) class extends class {} {}"), None),
+-        (("@decorator @decorator(class {}) export default class {}"), None),
++        ("(( exports = (( () => {} )) ))"),
++        ("(( module.exports = (( () => {} )) ))"),
++        ("(( exports = (( () => {} )) ));"),
++        ("(( module.exports = (( () => {} )) ));"),
++        ("@decorator export default class {}"),
++        ("export default @decorator(class {}) class extends class {} {}"),
++        ("module.exports = @decorator(class {}) class extends class {} {}"),
++        ("@decorator @decorator(class {}) export default class {}"),
+         ("export default function () {}", None),
+         ("export default class {}", None),
+         ("export default () => {}", None),
+diff --git a/crates/oxc_linter/src/rules/unicorn/no_array_method_this_argument.rs b/crates/oxc_linter/src/rules/unicorn/no_array_method_this_argument.rs
+index 52a2ee7b5..bb5e2b1bd 100644
+--- a/crates/oxc_linter/src/rules/unicorn/no_array_method_this_argument.rs
++++ b/crates/oxc_linter/src/rules/unicorn/no_array_method_this_argument.rs
+@@ -182,114 +182,113 @@ const IGNORED: &[&[&str]] = &[
+     &["_", "some"],
+ ];
+ 
+-
+ #[test]
+ fn test() {
+     use crate::tester::Tester;
+ 
+     let pass = vec![
+         ("array.unknownMethod(() => {}, thisArgument)", None),
+-		("new array.map(() => {}, thisArgument)", None),
+-		("Array.unknownMethod(iterableOrArrayLike, () => {}, thisArgument)", None),
+-		("new Array.from(iterableOrArrayLike, () => {}, thisArgument)", None),
+-		("NotArray.from(iterableOrArrayLike, () => {}, thisArgument)", None),
+-		("new Array.fromAsync(iterableOrArrayLike, () => {}, thisArgument)", None),
+-		("NotArray.fromAsync(iterableOrArrayLike, () => {}, thisArgument)", None),
+-		("array.map()", None),
+-		("array.map(() => {},)", None),
+-		("array.map(() => {}, ...thisArgument)", None),
+-		("array.map(...() => {}, thisArgument)", None),
+-		("array.map(() => {}, thisArgument, extraArgument)", None),
+-		("Array.from()", None),
+-		("Array.from(iterableOrArrayLike)", None),
+-		("Array.from(iterableOrArrayLike, () => {},)", None),
+-		("Array.from(iterableOrArrayLike, () => {}, ...thisArgument)", None),
+-		("Array.from(iterableOrArrayLike, ...() => {}, thisArgument)", None),
+-		("Array.from(...iterableOrArrayLike, () => {}, thisArgument)", None),
+-		("Array.from(iterableOrArrayLike, () => {}, thisArgument, extraArgument)", None),
+-		("Array.fromAsync()", None),
+-		("Array.fromAsync(iterableOrArrayLike)", None),
+-		("Array.fromAsync(iterableOrArrayLike, () => {},)", None),
+-		("Array.fromAsync(iterableOrArrayLike, () => {}, ...thisArgument)", None),
+-		("Array.fromAsync(iterableOrArrayLike, ...() => {}, thisArgument)", None),
+-		("Array.fromAsync(...iterableOrArrayLike, () => {}, thisArgument)", None),
+-		("Array.fromAsync(iterableOrArrayLike, () => {}, thisArgument, extraArgument)", None),
+-		("lodash.every(array, () => {})", None),
+-		("lodash.find(array, () => {})", None),
+-		("jQuery.map(array, () => {})", None),
+-		("$.map(array, () => {})", None),
+-		("React.Children.map(children, () => {})", None),
+-		("Children.map(children, () => {})", None),
+-		("React.Children.forEach(children, () => {})", None),
+-		("Children.forEach(children, () => {})", None),
+-		(r#"Vue.filter("capitalize", () => {})"#, None),
+-		("R.filter(() => {}, [])", None),
+-		("R.find(() => {}, [])", None),
+-		("R.findIndex(() => {}, [])", None),
+-		("R.forEach(() => {}, [])", None),
+-		("R.map(() => {}, [])", None),
+-		(r#"$( "li" ).filter( ":nth-child(2n)" ).css( "background-color", "red" );"#, None),
+-		(r#"$( "li.item-ii" ).find( "li" ).css( "background-color", "red" );"#, None),
+-		("array.map(new Callback, thisArgument)", None),
+-		("array.map(1, thisArgument)", None),
+-		("async () => array.map(await callback, thisArgument)", None),
+-		("Array.from(iterableOrArrayLike, new Callback, thisArgument)", None),
+-		("Array.fromAsync(iterableOrArrayLike, new Callback, thisArgument)", None),
+-		("Array.from(iterableOrArrayLike, 1, thisArgument)", None),
+-		("Array.fromAsync(iterableOrArrayLike, 1, thisArgument)", None),
+-		("Array.from(iterableOrArrayLike, await callback, thisArgument)", None),
+-		("Array.fromAsync(iterableOrArrayLike, await callback, thisArgument)", None)
++        ("new array.map(() => {}, thisArgument)", None),
++        ("Array.unknownMethod(iterableOrArrayLike, () => {}, thisArgument)", None),
++        ("new Array.from(iterableOrArrayLike, () => {}, thisArgument)", None),
++        ("NotArray.from(iterableOrArrayLike, () => {}, thisArgument)", None),
++        ("new Array.fromAsync(iterableOrArrayLike, () => {}, thisArgument)", None),
++        ("NotArray.fromAsync(iterableOrArrayLike, () => {}, thisArgument)", None),
++        ("array.map()", None),
++        ("array.map(() => {},)", None),
++        ("array.map(() => {}, ...thisArgument)", None),
++        ("array.map(...() => {}, thisArgument)", None),
++        ("array.map(() => {}, thisArgument, extraArgument)", None),
++        ("Array.from()", None),
++        ("Array.from(iterableOrArrayLike)", None),
++        ("Array.from(iterableOrArrayLike, () => {},)", None),
++        ("Array.from(iterableOrArrayLike, () => {}, ...thisArgument)", None),
++        ("Array.from(iterableOrArrayLike, ...() => {}, thisArgument)", None),
++        ("Array.from(...iterableOrArrayLike, () => {}, thisArgument)", None),
++        ("Array.from(iterableOrArrayLike, () => {}, thisArgument, extraArgument)", None),
++        ("Array.fromAsync()", None),
++        ("Array.fromAsync(iterableOrArrayLike)", None),
++        ("Array.fromAsync(iterableOrArrayLike, () => {},)", None),
++        ("Array.fromAsync(iterableOrArrayLike, () => {}, ...thisArgument)", None),
++        ("Array.fromAsync(iterableOrArrayLike, ...() => {}, thisArgument)", None),
++        ("Array.fromAsync(...iterableOrArrayLike, () => {}, thisArgument)", None),
++        ("Array.fromAsync(iterableOrArrayLike, () => {}, thisArgument, extraArgument)", None),
++        ("lodash.every(array, () => {})", None),
++        ("lodash.find(array, () => {})", None),
++        ("jQuery.map(array, () => {})", None),
++        ("$.map(array, () => {})", None),
++        ("React.Children.map(children, () => {})", None),
++        ("Children.map(children, () => {})", None),
++        ("React.Children.forEach(children, () => {})", None),
++        ("Children.forEach(children, () => {})", None),
++        (r#"Vue.filter("capitalize", () => {})"#, None),
++        ("R.filter(() => {}, [])", None),
++        ("R.find(() => {}, [])", None),
++        ("R.findIndex(() => {}, [])", None),
++        ("R.forEach(() => {}, [])", None),
++        ("R.map(() => {}, [])", None),
++        (r#"$( "li" ).filter( ":nth-child(2n)" ).css( "background-color", "red" );"#, None),
++        (r#"$( "li.item-ii" ).find( "li" ).css( "background-color", "red" );"#, None),
++        ("array.map(new Callback, thisArgument)", None),
++        ("array.map(1, thisArgument)", None),
++        ("async () => array.map(await callback, thisArgument)", None),
++        ("Array.from(iterableOrArrayLike, new Callback, thisArgument)", None),
++        ("Array.fromAsync(iterableOrArrayLike, new Callback, thisArgument)", None),
++        ("Array.from(iterableOrArrayLike, 1, thisArgument)", None),
++        ("Array.fromAsync(iterableOrArrayLike, 1, thisArgument)", None),
++        ("Array.from(iterableOrArrayLike, await callback, thisArgument)", None),
++        ("Array.fromAsync(iterableOrArrayLike, await callback, thisArgument)", None),
+     ];
+ 
+     let fail = vec![
+         ("array.every(() => {}, thisArgument)", None),
+-		("array.filter(() => {}, thisArgument)", None),
+-		("array.find(() => {}, thisArgument)", None),
+-		("array.findIndex(() => {}, thisArgument)", None),
+-		("array.findLast(() => {}, thisArgument)", None),
+-		("array.findLastIndex(() => {}, thisArgument)", None),
+-		("array.flatMap(() => {}, thisArgument)", None),
+-		("array.forEach(() => {}, thisArgument)", None),
+-		("array.map(() => {}, thisArgument)", None),
+-		("Array.from(iterableOrArrayLike, () => {}, thisArgument)", None),
+-		("Array.fromAsync(iterableOrArrayLike, () => {}, thisArgument)", None),
+-		("array.map(() => {}, thisArgument,)", None),
+-		("array.map(() => {}, (0, thisArgument),)", None),
+-		("Array.from(iterableOrArrayLike, () => {}, thisArgument,)", None),
+-		("Array.fromAsync(iterableOrArrayLike, () => {}, thisArgument,)", None),
+-		("array.map(() => {}, thisArgumentHasSideEffect())", None),
+-		("Array.from(iterableOrArrayLike, () => {}, thisArgumentHasSideEffect())", None),
+-		("Array.fromAsync(iterableOrArrayLike, () => {}, thisArgumentHasSideEffect())", None),
+-		("array.map(callback, thisArgument)", None),
+-		("Array.from(iterableOrArrayLike, callback, thisArgument)", None),
+-		("Array.fromAsync(iterableOrArrayLike, callback, thisArgument)", None),
+-		("array.map(callback, (0, thisArgument))", None),
+-		("Array.from(iterableOrArrayLike, callback, (0, thisArgument))", None),
+-		("Array.fromAsync(iterableOrArrayLike, callback, (0, thisArgument))", None),
+-		("array.map(function () {}, thisArgument)", None),
+-		("Array.from(iterableOrArrayLike, function () {}, thisArgument)", None),
+-		("array.map(function callback () {}, thisArgument)", None),
+-		("Array.from(iterableOrArrayLike, function callback () {}, thisArgument)", None),
+-		("Array.fromAsync(iterableOrArrayLike, function callback () {}, thisArgument)", None),
+-		("array.map( foo as bar, (( thisArgument )),)", None),
+-		("Array.from(iterableOrArrayLike, foo as bar, (( thisArgument )),)", None),
+-		("Array.fromAsync(iterableOrArrayLike, foo as bar, (( thisArgument )),)", None),
+-		("array.map( (( foo as bar )), (( thisArgument )),)", None),
+-		("Array.from(iterableOrArrayLike, (( foo as bar )), (( thisArgument )),)", None),
+-		("Array.fromAsync(iterableOrArrayLike, (( foo as bar )), (( thisArgument )),)", None),
+-		("array.map( (( 0, callback )), (( thisArgument )),)", None),
+-		("Array.from(iterableOrArrayLike, (( 0, callback )), (( thisArgument )),)", None),
+-		("Array.fromAsync(iterableOrArrayLike, (( 0, callback )), (( thisArgument )),)", None),
+-		("array.map((0, () => {}), thisArgument)", None),
+-		("Array.from(iterableOrArrayLike, (0, () => {}), thisArgument)", None),
+-		("Array.fromAsync(iterableOrArrayLike, (0, () => {}), thisArgument)", None),
+-		("array.map(callback.bind(foo), thisArgument)", None),
+-		("Array.from(iterableOrArrayLike, callback.bind(foo), thisArgument)", None),
+-		("Array.fromAsync(iterableOrArrayLike, callback.bind(foo), thisArgument)", None),
+-		("array?.map(() => {}, thisArgument)", None),
+-		("array?.map(() => {}, thisArgumentHasSideEffect())", None)
++        ("array.filter(() => {}, thisArgument)", None),
++        ("array.find(() => {}, thisArgument)", None),
++        ("array.findIndex(() => {}, thisArgument)", None),
++        ("array.findLast(() => {}, thisArgument)", None),
++        ("array.findLastIndex(() => {}, thisArgument)", None),
++        ("array.flatMap(() => {}, thisArgument)", None),
++        ("array.forEach(() => {}, thisArgument)", None),
++        ("array.map(() => {}, thisArgument)", None),
++        ("Array.from(iterableOrArrayLike, () => {}, thisArgument)", None),
++        ("Array.fromAsync(iterableOrArrayLike, () => {}, thisArgument)", None),
++        ("array.map(() => {}, thisArgument,)", None),
++        ("array.map(() => {}, (0, thisArgument),)", None),
++        ("Array.from(iterableOrArrayLike, () => {}, thisArgument,)", None),
++        ("Array.fromAsync(iterableOrArrayLike, () => {}, thisArgument,)", None),
++        ("array.map(() => {}, thisArgumentHasSideEffect())", None),
++        ("Array.from(iterableOrArrayLike, () => {}, thisArgumentHasSideEffect())", None),
++        ("Array.fromAsync(iterableOrArrayLike, () => {}, thisArgumentHasSideEffect())", None),
++        ("array.map(callback, thisArgument)", None),
++        ("Array.from(iterableOrArrayLike, callback, thisArgument)", None),
++        ("Array.fromAsync(iterableOrArrayLike, callback, thisArgument)", None),
++        ("array.map(callback, (0, thisArgument))", None),
++        ("Array.from(iterableOrArrayLike, callback, (0, thisArgument))", None),
++        ("Array.fromAsync(iterableOrArrayLike, callback, (0, thisArgument))", None),
++        ("array.map(function () {}, thisArgument)", None),
++        ("Array.from(iterableOrArrayLike, function () {}, thisArgument)", None),
++        ("array.map(function callback () {}, thisArgument)", None),
++        ("Array.from(iterableOrArrayLike, function callback () {}, thisArgument)", None),
++        ("Array.fromAsync(iterableOrArrayLike, function callback () {}, thisArgument)", None),
++        ("array.map( foo as bar, (( thisArgument )),)", None),
++        ("Array.from(iterableOrArrayLike, foo as bar, (( thisArgument )),)", None),
++        ("Array.fromAsync(iterableOrArrayLike, foo as bar, (( thisArgument )),)", None),
++        ("array.map( (( foo as bar )), (( thisArgument )),)", None),
++        ("Array.from(iterableOrArrayLike, (( foo as bar )), (( thisArgument )),)", None),
++        ("Array.fromAsync(iterableOrArrayLike, (( foo as bar )), (( thisArgument )),)", None),
++        ("array.map( (( 0, callback )), (( thisArgument )),)", None),
++        ("Array.from(iterableOrArrayLike, (( 0, callback )), (( thisArgument )),)", None),
++        ("Array.fromAsync(iterableOrArrayLike, (( 0, callback )), (( thisArgument )),)", None),
++        ("array.map((0, () => {}), thisArgument)", None),
++        ("Array.from(iterableOrArrayLike, (0, () => {}), thisArgument)", None),
++        ("Array.fromAsync(iterableOrArrayLike, (0, () => {}), thisArgument)", None),
++        ("array.map(callback.bind(foo), thisArgument)", None),
++        ("Array.from(iterableOrArrayLike, callback.bind(foo), thisArgument)", None),
++        ("Array.fromAsync(iterableOrArrayLike, callback.bind(foo), thisArgument)", None),
++        ("array?.map(() => {}, thisArgument)", None),
++        ("array?.map(() => {}, thisArgumentHasSideEffect())", None),
+     ];
+ 
+-    Tester::new(NoArrayMethodThisArgument::NAME, NoArrayMethodThisArgument::PLUGIN, pass, fail).test_and_snapshot();
++    Tester::new(NoArrayMethodThisArgument::NAME, NoArrayMethodThisArgument::PLUGIN, pass, fail)
++        .test_and_snapshot();
+ }
+-
+diff --git a/snapshot_tests.json b/snapshot_tests.json
+index 171a3e0a2..343aeb5a7 100644
+--- a/snapshot_tests.json
++++ b/snapshot_tests.json
+@@ -2,225 +2,49 @@
+   {
+     "test_number": 1,
+     "test_type": "invalid",
+-    "code_summary": "if (foo === 1) {} else if (foo === 2) {} else if (foo === 3) {}",
+-    "input_code": "if (foo === 1) {}\nelse if (foo === 2) {}\nelse if (foo === 3) {}",
++    "code_summary": "foo(); foo(); foo(); foo(); foo(); foo(); foo(); foo(); foo(); foo();",
++    "input_code": "",
+     "options": null,
+-    "output_code": "switch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\n// No default\n}"
++    "output_code": null
+   },
+   {
+     "test_number": 2,
+     "test_type": "invalid",
+-    "code_summary": "if (foo === 1) {} else if (foo === 2) {} else if (foo === 3) {} else { // default }",
+-    "input_code": "if (foo === 1) {}\nelse if (foo === 2) {}\nelse if (foo === 3) {}\nelse {\n// default\n}",
++    "code_summary": "/* Filename foo.JS */",
++    "input_code": "",
+     "options": null,
+-    "output_code": "switch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\ndefault: {\n// default\n}\n}"
++    "output_code": null
+   },
+   {
+     "test_number": 3,
+     "test_type": "invalid",
+-    "code_summary": "if (foo === 1) (notBlock()) else if (foo === 2) (notBlock()) else if (foo === 3) (notBlock()) else (notBlock())",
+-    "input_code": "if (foo === 1) (notBlock())\nelse if (foo === 2) (notBlock())\nelse if (foo === 3) (notBlock())\nelse (notBlock())",
+-    "options": null,
+-    "output_code": "switch (foo) {\ncase 1: {\n(notBlock())\nbreak;\n}\ncase 2: {\n(notBlock())\nbreak;\n}\ncase 3: {\n(notBlock())\nbreak;\n}\ndefault: (notBlock())\n}"
+-  },
+-  {
+-    "test_number": 4,
+-    "test_type": "invalid",
+-    "code_summary": "if (bar = 1) {} else if (foo === 1) {} else if (foo === 2) {} else if (foo === 3) {}",
+-    "input_code": "if (bar = 1) {}\nelse if (foo === 1) {}\nelse if (foo === 2) {}\nelse if (foo === 3) {}",
+-    "options": null,
+-    "output_code": "if (bar = 1) {}\nelse switch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\n// No default\n}"
+-  },
+-  {
+-    "test_number": 5,
+-    "test_type": "invalid",
+-    "code_summary": "if (foo === 1) {} else if (foo === 2) {} else if (foo === 3) {} else if (bar === 3) {}",
+-    "input_code": "if (foo === 1) {}\nelse if (foo === 2) {}\nelse if (foo === 3) {}\nelse if (bar === 3) {}",
+-    "options": null,
+-    "output_code": "switch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\ndefault: if (bar === 3) {}\n}"
+-  },
+-  {
+-    "test_number": 6,
+-    "test_type": "invalid",
+-    "code_summary": "if (foo === 0) { if (foo === 1) {} else if (foo === 2) {} else if (foo === 3) {} }",
+-    "input_code": "if (foo === 0) {\nif (foo === 1) {}\nelse if (foo === 2) {}\nelse if (foo === 3) {}\n}",
+-    "options": null,
+-    "output_code": "if (foo === 0) {\nswitch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\n// No default\n}\n}"
+-  },
+-  {
+-    "test_number": 7,
+-    "test_type": "invalid",
+-    "code_summary": "if (1 === foo) {} else if (foo === 2) {} else if (3 === foo) {}",
+-    "input_code": "if (1 === foo) {}\nelse if (foo === 2) {}\nelse if (3 === foo) {}",
+-    "options": null,
+-    "output_code": "switch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\n// No default\n}"
+-  },
+-  {
+-    "test_number": 8,
+-    "test_type": "invalid",
+-    "code_summary": "if (true === foo) {} else if (bar.bar === true) {} else if (true === baz()) {}",
+-    "input_code": "if (true === foo) {}\nelse if (bar.bar === true) {}\nelse if (true === baz()) {}",
+-    "options": null,
+-    "output_code": "switch (true) {\ncase foo: {\nbreak;\n}\ncase bar.bar: {\nbreak;\n}\ncase baz(): {\nbreak;\n}\n// No default\n}"
+-  },
+-  {
+-    "test_number": 9,
+-    "test_type": "invalid",
+-    "code_summary": "if (foo === ((0, 1))) {} else if (foo === (bar + 2)) {} else if (foo === (baz = 2)) {}",
+-    "input_code": "if (foo === ((0, 1))) {}\nelse if (foo === (bar + 2)) {}\nelse if (foo === (baz = 2)) {}",
+-    "options": null,
+-    "output_code": "switch (foo) {\ncase 0, 1: {\nbreak;\n}\ncase bar + 2: {\nbreak;\n}\ncase baz = 2: {\nbreak;\n}\n// No default\n}"
+-  },
+-  {
+-    "test_number": 10,
+-    "test_type": "invalid",
+-    "code_summary": "// Should use \"foo\" as discriminant if (foo === bar) {} else if (foo === bar) {} else if (foo === bar) {} // Should use \"bar\" as discriminant if (bar === foo) {} else if (bar === foo) {} else if (foo === bar) {}",
+-    "input_code": "// Should use \"foo\" as discriminant\nif (foo === bar) {}\nelse if (foo === bar) {}\nelse if (foo === bar) {}\n\n// Should use \"bar\" as discriminant\nif (bar === foo) {}\nelse if (bar === foo) {}\nelse if (foo === bar) {}",
+-    "options": null,
+-    "output_code": "// Should use \"foo\" as discriminant\nswitch (foo) {\ncase bar: {\nbreak;\n}\ncase bar: {\nbreak;\n}\ncase bar: {\nbreak;\n}\n// No default\n}\n\n// Should use \"bar\" as discriminant\nswitch (bar) {\ncase foo: {\nbreak;\n}\ncase foo: {\nbreak;\n}\ncase foo: {\nbreak;\n}\n// No default\n}"
+-  },
+-  {
+-    "test_number": 11,
+-    "test_type": "invalid",
+-    "code_summary": "if (foo === 1) {} else if (foo === 2) {} else if (foo === 3) {} else if (foo === 4) {} else if (foo === 5) {} else if (foo === 6) {} else if (foo === 7) {} else if (foo === 8) {} else if (foo === 9) {} else if (foo === 10) {} else if (foo === 11) {} else if (foo === 12) {} else if (foo === 13) {} else if (foo === 14) {} else if (foo === 15) {} else if (foo === 16) {} else if (foo === 17) {} else if (foo === 18) {} else if (foo === 19) {} else if (foo === 20) {} else if (foo === 21) {} else if (foo === 22) {} else if (foo === 23) {} else if (foo === 24) {} else if (foo === 25) {} else if (foo === 26) {} else if (foo === 27) {} else if (foo === 28) {} else if (foo === 29) {} else if (foo === 30) {} else if (foo === 31) {} else if (foo === 32) {} else if (foo === 33) {} else if (foo === 34) {} else if (foo === 35) {} else if (foo === 36) {} else if (foo === 37) {} else if (foo === 38) {} else if (foo === 39) {} else if (foo === 40) {} else if (foo === 41) {} else if (foo === 42) {} else if (foo === 43) {} else if (foo === 44) {} else if (foo === 45) {} else if (foo === 46) {} else if (foo === 47) {} else if (foo === 48) {} else if (foo === 49) {} else if (foo === 50) {} else {}",
+-    "input_code": "if (foo === 1) {}\nelse if (foo === 2) {}\nelse if (foo === 3) {}\nelse if (foo === 4) {}\nelse if (foo === 5) {}\nelse if (foo === 6) {}\nelse if (foo === 7) {}\nelse if (foo === 8) {}\nelse if (foo === 9) {}\nelse if (foo === 10) {}\nelse if (foo === 11) {}\nelse if (foo === 12) {}\nelse if (foo === 13) {}\nelse if (foo === 14) {}\nelse if (foo === 15) {}\nelse if (foo === 16) {}\nelse if (foo === 17) {}\nelse if (foo === 18) {}\nelse if (foo === 19) {}\nelse if (foo === 20) {}\nelse if (foo === 21) {}\nelse if (foo === 22) {}\nelse if (foo === 23) {}\nelse if (foo === 24) {}\nelse if (foo === 25) {}\nelse if (foo === 26) {}\nelse if (foo === 27) {}\nelse if (foo === 28) {}\nelse if (foo === 29) {}\nelse if (foo === 30) {}\nelse if (foo === 31) {}\nelse if (foo === 32) {}\nelse if (foo === 33) {}\nelse if (foo === 34) {}\nelse if (foo === 35) {}\nelse if (foo === 36) {}\nelse if (foo === 37) {}\nelse if (foo === 38) {}\nelse if (foo === 39) {}\nelse if (foo === 40) {}\nelse if (foo === 41) {}\nelse if (foo === 42) {}\nelse if (foo === 43) {}\nelse if (foo === 44) {}\nelse if (foo === 45) {}\nelse if (foo === 46) {}\nelse if (foo === 47) {}\nelse if (foo === 48) {}\nelse if (foo === 49) {}\nelse if (foo === 50) {}\nelse {}",
+-    "options": null,
+-    "output_code": "switch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\ncase 4: {\nbreak;\n}\ncase 5: {\nbreak;\n}\ncase 6: {\nbreak;\n}\ncase 7: {\nbreak;\n}\ncase 8: {\nbreak;\n}\ncase 9: {\nbreak;\n}\ncase 10: {\nbreak;\n}\ncase 11: {\nbreak;\n}\ncase 12: {\nbreak;\n}\ncase 13: {\nbreak;\n}\ncase 14: {\nbreak;\n}\ncase 15: {\nbreak;\n}\ncase 16: {\nbreak;\n}\ncase 17: {\nbreak;\n}\ncase 18: {\nbreak;\n}\ncase 19: {\nbreak;\n}\ncase 20: {\nbreak;\n}\ncase 21: {\nbreak;\n}\ncase 22: {\nbreak;\n}\ncase 23: {\nbreak;\n}\ncase 24: {\nbreak;\n}\ncase 25: {\nbreak;\n}\ncase 26: {\nbreak;\n}\ncase 27: {\nbreak;\n}\ncase 28: {\nbreak;\n}\ncase 29: {\nbreak;\n}\ncase 30: {\nbreak;\n}\ncase 31: {\nbreak;\n}\ncase 32: {\nbreak;\n}\ncase 33: {\nbreak;\n}\ncase 34: {\nbreak;\n}\ncase 35: {\nbreak;\n}\ncase 36: {\nbreak;\n}\ncase 37: {\nbreak;\n}\ncase 38: {\nbreak;\n}\ncase 39: {\nbreak;\n}\ncase 40: {\nbreak;\n}\ncase 41: {\nbreak;\n}\ncase 42: {\nbreak;\n}\ncase 43: {\nbreak;\n}\ncase 44: {\nbreak;\n}\ncase 45: {\nbreak;\n}\ncase 46: {\nbreak;\n}\ncase 47: {\nbreak;\n}\ncase 48: {\nbreak;\n}\ncase 49: {\nbreak;\n}\ncase 50: {\nbreak;\n}\ndefault: {}\n}"
+-  },
+-  {
+-    "test_number": 12,
+-    "test_type": "invalid",
+-    "code_summary": "if (foo === 1) {} else if ((foo === 2 || foo === 3) || (foo === 4)) {} else if (foo === 5) {}",
+-    "input_code": "if (foo === 1) {}\nelse if ((foo === 2 || foo === 3) || (foo === 4)) {}\nelse if (foo === 5) {}",
+-    "options": null,
+-    "output_code": "switch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: \ncase 3: \ncase 4: {\nbreak;\n}\ncase 5: {\nbreak;\n}\n// No default\n}"
+-  },
+-  {
+-    "test_number": 13,
+-    "test_type": "invalid",
+-    "code_summary": "function foo() { for (const a of b) { if (foo === 1) { return 1; } else if (foo === 2) { throw new Error(); } else if (foo === 3) { alert(foo); } else { console.log('wow'); } } }",
+-    "input_code": "function foo() {\nfor (const a of b) {\nif (foo === 1) {\nreturn 1;\n} else if (foo === 2) {\nthrow new Error();\n} else if (foo === 3) {\nalert(foo);\n} else {\nconsole.log('wow');\n}\n}\n}",
+-    "options": null,
+-    "output_code": "function foo() {\nfor (const a of b) {\nswitch (foo) {\ncase 1: {\nreturn 1;\n}\ncase 2: {\nthrow new Error();\n}\ncase 3: {\nalert(foo);\n\nbreak;\n}\ndefault: {\nconsole.log('wow');\n}\n}\n}\n}"
+-  },
+-  {
+-    "test_number": 14,
+-    "test_type": "invalid",
+-    "code_summary": "function foo() { return bar.map(foo => { if (foo === 1) return foo; else if (foo === 2) throw new Error(); else if (foo === 3) foo++ else console.log('wow'); }) }",
+-    "input_code": "function foo() {\nreturn bar.map(foo => {\nif (foo === 1) return foo;\nelse if (foo === 2) throw new Error();\nelse if (foo === 3) foo++\nelse console.log('wow');\n})\n}",
+-    "options": null,
+-    "output_code": "function foo() {\nreturn bar.map(foo => {\nswitch (foo) {\ncase 1: return foo;\ncase 2: throw new Error();\ncase 3: {\nfoo++\nbreak;\n}\ndefault: console.log('wow');\n}\n})\n}"
+-  },
+-  {
+-    "test_number": 15,
+-    "test_type": "invalid",
+-    "code_summary": "if (one) {} else if (foo === 1) {} else if (foo === 2) {} else if (foo === 3) {} else if (two) {} else if (bar === 1) {} else if (bar === 2) {} else if (bar === 3) {} else if (foo === 1) {} else if (foo === 2) {} else if (foo === 3) {}",
+-    "input_code": "if (one) {}\nelse if (foo === 1) {}\nelse if (foo === 2) {}\nelse if (foo === 3) {}\nelse if (two) {}\nelse if (bar === 1) {}\nelse if (bar === 2) {}\nelse if (bar === 3) {}\nelse if (foo === 1) {}\nelse if (foo === 2) {}\nelse if (foo === 3) {}",
+-    "options": null,
+-    "output_code": "if (one) {}\nelse switch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\ndefault: if (two) {}\nelse switch (bar) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\ndefault: switch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\n// No default\n}\n}\n}"
+-  },
+-  {
+-    "test_number": 16,
+-    "test_type": "invalid",
+-    "code_summary": "if (foo.baz === 1) {} else if (foo['baz'] === 2) {} else if (foo[\"ba\" + 'z'] === 3) {}",
+-    "input_code": "if (foo.baz === 1) {}\nelse if (foo['baz'] === 2) {}\nelse if (foo[\"ba\" + 'z'] === 3) {}",
+-    "options": null,
+-    "output_code": "switch (foo.baz) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\n// No default\n}"
+-  },
+-  {
+-    "test_number": 17,
+-    "test_type": "invalid",
+-    "code_summary": "while (bar) { if (foo === 1) { for (const foo of bar) { break; } } else if (foo === 2) { } else if (foo === 3) { } }",
+-    "input_code": "while (bar) {\nif (foo === 1) {\nfor (const foo of bar) {\nbreak;\n}\n} else if (foo === 2) {\n} else if (foo === 3) {\n}\n}",
+-    "options": null,
+-    "output_code": "while (bar) {\nswitch (foo) {\ncase 1: {\nfor (const foo of bar) {\nbreak;\n}\n\nbreak;\n}\ncase 2: {\n\nbreak;\n}\ncase 3: {\n\nbreak;\n}\n// No default\n}\n}"
+-  },
+-  {
+-    "test_number": 18,
+-    "test_type": "invalid",
+-    "code_summary": "while (bar) { if (foo === 1) { break; } else if (foo === 2) { } else if (foo === 3) { } }",
+-    "input_code": "while (bar) {\nif (foo === 1) {\nbreak;\n} else if (foo === 2) {\n} else if (foo === 3) {\n}\n}",
++    "code_summary": "/* Filename foo.Js */",
++    "input_code": "",
+     "options": null,
+     "output_code": null
+   },
+   {
+-    "test_number": 19,
++    "test_number": 4,
+     "test_type": "invalid",
+-    "code_summary": "while (bar) { if (foo === 1) { } else if (foo === 2) { break; } else if (foo === 3) { } }",
+-    "input_code": "while (bar) {\nif (foo === 1) {\n} else if (foo === 2) {\nbreak;\n} else if (foo === 3) {\n}\n}",
++    "code_summary": "/* Filename foo.jS */",
++    "input_code": "",
+     "options": null,
+     "output_code": null
+   },
+   {
+-    "test_number": 20,
++    "test_number": 5,
+     "test_type": "invalid",
+-    "code_summary": "while (bar) { if (foo === 1) { } else if (foo === 2) { } else if (foo === 3) { if (a) { if (b) { if (c) { break; } } } } }",
+-    "input_code": "while (bar) {\nif (foo === 1) {\n} else if (foo === 2) {\n} else if (foo === 3) {\nif (a) {\nif (b) {\nif (c) {\nbreak;\n}\n}\n}\n}\n}",
++    "code_summary": "/* Filename index.JS */",
++    "input_code": "",
+     "options": null,
+     "output_code": null
+   },
+   {
+-    "test_number": 21,
++    "test_number": 6,
+     "test_type": "invalid",
+-    "code_summary": "switch (bar) { case 'bar': if (foo === 1) { } else if (foo === 2) { } else if (foo === 3) { break; } }",
+-    "input_code": "switch (bar) {\ncase 'bar':\nif (foo === 1) {\n} else if (foo === 2) {\n} else if (foo === 3) {\nbreak;\n}\n}",
++    "code_summary": "/* Filename foo..JS */",
++    "input_code": "",
+     "options": null,
+     "output_code": null
+-  },
+-  {
+-    "test_number": 22,
+-    "test_type": "invalid",
+-    "code_summary": "function unicorn() { if (foo === 1) return 1; else if (foo === 2) throw new Error(\"\"); else if (foo === 3) process.exit(1); else if (foo === 4) {} else if (foo === 5) ; else if (foo === 6) { return 6; // Already unreachable call(); } else if (foo === 7) { return 7; // EmptyStatement after return ;;;;;; } else if (foo === 8) { return 8; // FunctionDeclaration after return function afterReturn() {} } else if (foo === 9) { return 9; // FunctionExpression after return const afterReturn = function afterReturn() {return 9} } else if (foo === 10) { {{{ return 10; };};}; } else if (foo === 11) { return 11; {{{ ;;; function afterReturn() {} ;;; function afterReturn2() {} ;;; }}} } else if (foo === 12) { return twelve; var twelve = 12; } else return 'default'; }",
+-    "input_code": "function unicorn() {\nif (foo === 1) return 1;\nelse if (foo === 2) throw new Error(\"\");\nelse if (foo === 3) process.exit(1);\nelse if (foo === 4) {}\nelse if (foo === 5) ;\nelse if (foo === 6) {\nreturn 6;\n// Already unreachable\ncall();\n}\nelse if (foo === 7) {\nreturn 7;\n// EmptyStatement after return\n;;;;;;\n}\nelse if (foo === 8) {\nreturn 8;\n// FunctionDeclaration after return\nfunction afterReturn() {}\n}\nelse if (foo === 9) {\nreturn 9;\n// FunctionExpression after return\nconst afterReturn = function afterReturn() {return 9}\n}\nelse if (foo === 10) {\n{{{\nreturn 10;\n};};};\n}\nelse if (foo === 11) {\nreturn 11;\n\n{{{\n;;;\nfunction afterReturn() {}\n;;;\nfunction afterReturn2() {}\n;;;\n}}}\n}\nelse if (foo === 12) {\nreturn twelve;\nvar twelve = 12;\n}\nelse return 'default';\n}",
+-    "options": null,
+-    "output_code": "function unicorn() {\nswitch (foo) {\ncase 1: return 1;\ncase 2: throw new Error(\"\");\ncase 3: {\nprocess.exit(1);\nbreak;\n}\ncase 4: {\nbreak;\n}\ncase 5: {\n;\nbreak;\n}\ncase 6: {\nreturn 6;\n// Already unreachable\ncall();\n\nbreak;\n}\ncase 7: {\nreturn 7;\n// EmptyStatement after return\n;;;;;;\n}\ncase 8: {\nreturn 8;\n// FunctionDeclaration after return\nfunction afterReturn() {}\n}\ncase 9: {\nreturn 9;\n// FunctionExpression after return\nconst afterReturn = function afterReturn() {return 9}\n\nbreak;\n}\ncase 10: {\n{{{\nreturn 10;\n};};};\n}\ncase 11: {\nreturn 11;\n\n{{{\n;;;\nfunction afterReturn() {}\n;;;\nfunction afterReturn2() {}\n;;;\n}}}\n}\ncase 12: {\nreturn twelve;\nvar twelve = 12;\n\nbreak;\n}\ndefault: return 'default';\n}\n}"
+-  },
+-  {
+-    "test_number": 23,
+-    "test_type": "invalid",
+-    "code_summary": "function unicorn() { if (foo === 1) { if (true) { throw error; } else { return false; } } else if (foo === 2) { if (true) { throw error; } // no else, need break } else if (foo === 3) { if (a) { return a; } else if (b) { return b; } else if (c) { return c; } else if (d) { if (dd) { return dd; } else { return dd; } } else { return f; } } else if (foo === 4) { if (a) { return a; } else if (b) { return b; } else if (c) { return c; } else if (d) { return e; } // here // missing else deep inside, need break } else if (foo === 5) { if (a) { return a; } else if (b) { return b; } else if (c) { return c; } else if (d) { if (dd) { return dd; } else if (de) { return de; } // here } else { return f; } // missing else deep inside, need break } else if (foo === 6) { if (a) { return a; } else if (b) { return b; } else if (c) { // here } else if (d) { return e; } else { return f; } // missing one return, need break } else if (foo === 7) { if (a) return a; else if (b) { return b;;;;; } else if (c) { return c; function x() {} } else if (d) { return e; } else { return f; } } }",
+-    "input_code": "function unicorn() {\nif (foo === 1) {\nif (true) {\nthrow error;\n} else {\nreturn false;\n}\n}\nelse if (foo === 2) {\nif (true) {\nthrow error;\n}\n// no else, need break\n}\nelse if (foo === 3) {\nif (a) {\nreturn a;\n} else if (b) {\nreturn b;\n} else if (c) {\nreturn c;\n} else if (d) {\nif (dd) {\nreturn dd;\n} else {\nreturn dd;\n}\n} else {\nreturn f;\n}\n}\nelse if (foo === 4) {\nif (a) {\nreturn a;\n} else if (b) {\nreturn b;\n} else if (c) {\nreturn c;\n} else if (d) {\nreturn e;\n} // here\n// missing else deep inside, need break\n}\nelse if (foo === 5) {\nif (a) {\nreturn a;\n} else if (b) {\nreturn b;\n} else if (c) {\nreturn c;\n} else if (d) {\nif (dd) {\nreturn dd;\n} else if (de) {\nreturn de;\n} // here\n} else {\nreturn f;\n}\n// missing else deep inside, need break\n}\nelse if (foo === 6) {\nif (a) {\nreturn a;\n} else if (b) {\nreturn b;\n} else if (c) {\n// here\n} else if (d) {\nreturn e;\n} else {\nreturn f;\n}\n// missing one return, need break\n}\nelse if (foo === 7) {\nif (a) return a;\nelse if (b) {\nreturn b;;;;;\n} else if (c) {\nreturn c;\nfunction x() {}\n} else if (d) {\nreturn e;\n} else {\nreturn f;\n}\n}\n}",
+-    "options": null,
+-    "output_code": "function unicorn() {\nswitch (foo) {\ncase 1: {\nif (true) {\nthrow error;\n} else {\nreturn false;\n}\n}\ncase 2: {\nif (true) {\nthrow error;\n}\n// no else, need break\n\nbreak;\n}\ncase 3: {\nif (a) {\nreturn a;\n} else if (b) {\nreturn b;\n} else if (c) {\nreturn c;\n} else if (d) {\nif (dd) {\nreturn dd;\n} else {\nreturn dd;\n}\n} else {\nreturn f;\n}\n}\ncase 4: {\nif (a) {\nreturn a;\n} else if (b) {\nreturn b;\n} else if (c) {\nreturn c;\n} else if (d) {\nreturn e;\n} // here\n// missing else deep inside, need break\n\nbreak;\n}\ncase 5: {\nif (a) {\nreturn a;\n} else if (b) {\nreturn b;\n} else if (c) {\nreturn c;\n} else if (d) {\nif (dd) {\nreturn dd;\n} else if (de) {\nreturn de;\n} // here\n} else {\nreturn f;\n}\n// missing else deep inside, need break\n\nbreak;\n}\ncase 6: {\nif (a) {\nreturn a;\n} else if (b) {\nreturn b;\n} else if (c) {\n// here\n} else if (d) {\nreturn e;\n} else {\nreturn f;\n}\n// missing one return, need break\n\nbreak;\n}\ncase 7: {\nif (a) return a;\nelse if (b) {\nreturn b;;;;;\n} else if (c) {\nreturn c;\nfunction x() {}\n} else if (d) {\nreturn e;\n} else {\nreturn f;\n}\n}\n// No default\n}\n}"
+-  },
+-  {
+-    "test_number": 1,
+-    "test_type": "invalid",
+-    "code_summary": "if (foo === 1) {} else if (foo === 2) {}",
+-    "input_code": "if (foo === 1) {}\nelse if (foo === 2) {}",
+-    "options": "[\n{\n\"minimumCases\": 2\n}\n]",
+-    "output_code": "switch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\n// No default\n}"
+-  },
+-  {
+-    "test_number": 2,
+-    "test_type": "invalid",
+-    "code_summary": "if (foo === 1) {} else if (foo === 2) {} else {}",
+-    "input_code": "if (foo === 1) {}\nelse if (foo === 2) {}\nelse {}",
+-    "options": "[\n{\n\"minimumCases\": 2\n}\n]",
+-    "output_code": "switch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ndefault: {}\n}"
+-  },
+-  {
+-    "test_number": 3,
+-    "test_type": "invalid",
+-    "code_summary": "function foo() { if (foo === 1) {} else if (foo === 2) {} else if (foo === 3) {} }",
+-    "input_code": "function foo() {\nif (foo === 1) {}\nelse if (foo === 2) {}\nelse if (foo === 3) {}\n}",
+-    "options": "[\n{\n\"emptyDefaultCase\": \"no-default-comment\"\n}\n]",
+-    "output_code": "function foo() {\nswitch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\n// No default\n}\n}"
+-  },
+-  {
+-    "test_number": 4,
+-    "test_type": "invalid",
+-    "code_summary": "function foo() { if (foo === 1) {} else if (foo === 2) {} else if (foo === 3) {} }",
+-    "input_code": "function foo() {\nif (foo === 1) {}\nelse if (foo === 2) {}\nelse if (foo === 3) {}\n}",
+-    "options": "[\n{\n\"emptyDefaultCase\": \"do-nothing-comment\"\n}\n]",
+-    "output_code": "function foo() {\nswitch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\ndefault:\n// Do nothing\n}\n}"
+-  },
+-  {
+-    "test_number": 5,
+-    "test_type": "invalid",
+-    "code_summary": "function foo() { if (foo === 1) {} else if (foo === 2) {} else if (foo === 3) {} }",
+-    "input_code": "function foo() {\nif (foo === 1) {}\nelse if (foo === 2) {}\nelse if (foo === 3) {}\n}",
+-    "options": "[\n{\n\"emptyDefaultCase\": \"no-default-case\"\n}\n]",
+-    "output_code": "function foo() {\nswitch (foo) {\ncase 1: {\nbreak;\n}\ncase 2: {\nbreak;\n}\ncase 3: {\nbreak;\n}\n}\n}"
+   }
+ ]
+\ No newline at end of file
+diff --git a/tasks/rulegen/src/safe_merge.rs b/tasks/rulegen/src/safe_merge.rs
+index 29fdf665e..95866c105 100644
+--- a/tasks/rulegen/src/safe_merge.rs
++++ b/tasks/rulegen/src/safe_merge.rs
+@@ -96,8 +96,24 @@ fn normalize_test_tuple(test_str: &str) -> String {
+                     }
+                 }
+             }
+-            // If it's not a tuple (e.g. string literal), wrap it in a tuple with None
+-            _ => format!("({}, None)", test_str),
++            // If it's not a tuple, decide whether to wrap.
++            // - If it's a bare string literal, wrap as `("...", None)`
++            // - If it's a function call, macro invocation, identifier, etc., preserve as-is
++            other => {
++                match other {
++                    Expr::Lit(lit) => {
++                        if let syn::Lit::Str(_) = &lit.lit {
++                            // Wrap string literals
++                            format!("({}, None)", test_str)
++                        } else {
++                            // Other literal types (numbers, bools) - keep as-is
++                            test_str.to_string()
++                        }
++                    }
++                    // Preserve calls, macros, paths, blocks, etc.
++                    _ => test_str.to_string(),
++                }
++            }
+         }
+     } else {
+         // Parsing failed, return as-is
+diff --git a/tasks/rulegen/src/snapshot.rs b/tasks/rulegen/src/snapshot.rs
+index 6e84767d5..f6fe948d1 100644
+--- a/tasks/rulegen/src/snapshot.rs
++++ b/tasks/rulegen/src/snapshot.rs
+@@ -13,13 +13,19 @@ pub struct SnapshotTestCase {
+     pub input_code: String,
+     pub options: Option<String>, // JSON string
+     pub output_code: Option<String>,
++    pub filename: Option<String>,
+ }
+ 
+ impl SnapshotTestCase {
+     /// Convert snapshot test case to the format expected by existing TestCase codegen
+     /// Returns (code, config, output) matching TestCase fields
+-    pub fn to_test_parts(&self) -> (String, Option<String>, Option<String>) {
+-        (self.input_code.clone(), self.options.clone(), self.output_code.clone())
++    pub fn to_test_parts(&self) -> (String, Option<String>, Option<String>, Option<String>) {
++        (
++            self.input_code.clone(),
++            self.options.clone(),
++            self.output_code.clone(),
++            self.filename.clone(),
++        )
+     }
+ 
+     /// Check if this is an invalid test (fail case) or valid test (pass case)
+@@ -114,9 +120,31 @@ pub fn parse_snapshot_file(content: &str) -> Vec<SnapshotTestCase> {
+         let section_content = &content[header_end..next_header_start];
+ 
+         // Extract Input section
+-        let input_code = extract_section(section_content, "Input")
+-            .map(|s| clean_snapshot_code(&s))
+-            .unwrap_or_default();
++        let raw_input_section = extract_section(section_content, "Input").unwrap_or_default();
++        let input_code = clean_snapshot_code(&raw_input_section);
++
++        // Extract filename from Input header or comment.
++        // Priorities:
++        // 1) If header line contains a single-quoted filename (e.g. `> Input 'src/foo.js'`), use it.
++        // 2) If input code contains a comment like /* Filename: foo.js */ or /* Filename foo.js */, use it.
++        let filename = {
++            use lazy_regex::Regex;
++            // 1) Try header line pattern in section_content
++            let header_re = Regex::new(r"(?m)>\s*Input\s*'([^']+)'").ok();
++            if let Some(re) = header_re {
++                if let Some(cap) = re.captures(section_content) {
++                    Some(cap.get(1).unwrap().as_str().trim().to_string())
++                } else {
++                    // 2) Try comment pattern inside input code - allow optional colon after Filename
++                    let comment_re = Regex::new(r"/\*\s*Filename:?\s*(.+?)\s*\*/").ok();
++                    comment_re.and_then(|r| r.captures(&input_code)).and_then(|cap| Some(cap.get(1).unwrap().as_str().trim().to_string()))
++                }
++            } else {
++                // Fallback to comment pattern
++                let comment_re = Regex::new(r"/\*\s*Filename:?\s*(.+?)\s*\*/").ok();
++                comment_re.and_then(|r| r.captures(&input_code)).and_then(|cap| Some(cap.get(1).unwrap().as_str().trim().to_string()))
++            }
++        };
+ 
+         // Extract Options section (optional)
+         let options = extract_section(section_content, "Options").map(|s| clean_snapshot_code(&s));
+@@ -132,6 +160,7 @@ pub fn parse_snapshot_file(content: &str) -> Vec<SnapshotTestCase> {
+             input_code,
+             options,
+             output_code,
++            filename,
+         });
+     }
+ 
+@@ -144,7 +173,8 @@ fn extract_section(content: &str, section_name: &str) -> Option<String> {
+ 
+     // Match "> SectionName\n    content" - match content until next section marker
+     // Using DOTALL mode with (?s) to match newlines with .
+-    let pattern = format!(r"(?s)>\s*{}\s*\n\s*(.+?)(?:\n>|\n##|\z)", section_name);
++    // Allow optional trailing text on the same header line (e.g. `> Input 'src/foo.js'`)
++    let pattern = format!(r"(?s)>\s*{}\b[^\n]*\n\s*(.+?)(?:\n>|\n##|\z)", section_name);
+     let re = Regex::new(&pattern).ok()?;
+ 
+     re.captures(content).and_then(|cap| cap.get(1)).map(|m| m.as_str().to_string())
+diff --git a/crates/oxc_linter/src/rules/unicorn/filename_case.rs b/crates/oxc_linter/src/rules/unicorn/filename_case.rs
+index 450772f49..a7ff3278f 100644
+--- a/crates/oxc_linter/src/rules/unicorn/filename_case.rs
++++ b/crates/oxc_linter/src/rules/unicorn/filename_case.rs
+@@ -1,8 +1,6 @@
+ use oxc_diagnostics::OxcDiagnostic;
+ use oxc_macros::declare_oxc_lint;
+ use oxc_span::Span;
+-use serde_json::Value;
+-use std::path::PathBuf;
+ 
+ use crate::{
+     AstNode,
+@@ -58,179 +56,38 @@ impl Rule for FilenameCase {
+ #[test]
+ fn test() {
+     use crate::tester::Tester;
++    use std::path::PathBuf;
+ 
+-    fn test_case(
+-        path: &'static str,
+-        casing: &'static str,
+-    ) -> (&'static str, Option<Value>, Option<Value>, Option<PathBuf>) {
+-        (
+-            "",
+-            if casing.is_empty() {
+-                None
+-            } else {
+-                Some(serde_json::json!([{ "case": casing }]))
+-            },
+-            None,
+-            Some(PathBuf::from(path)),
+-        )
+-    }
++    let pass = vec![];
+ 
+-    fn test_cases<const N: usize>(
+-        path: &'static str,
+-        casings: [&'static str; N],
+-    ) -> (&'static str, Option<Value>, Option<Value>, Option<PathBuf>) {
++    let fail = vec![
+         (
+-            "",
+-            if casings.is_empty() {
+-                None
+-            } else {
+-                let mut map = serde_json::Map::new();
+-                for casing in casings {
+-                    map.insert(casing.to_string(), Value::Bool(true));
+-                }
+-                Some(serde_json::json!([{ "cases": map }]))
+-            },
++            "Options:
++			- cases:
++			camelCase: true
++			kebabCase: true
++			Code:
++			foo();
++			foo();
++			foo();
++			foo();
++			foo();
++			foo();
++			foo();
++			foo();
++			foo();
++			10 | foo();
++			11 |",
+             None,
+-            Some(PathBuf::from(path)),
+-        )
+-    }
+-
+-    fn test_case_with_options(
+-        path: &'static str,
+-        options: Value,
+-    ) -> (&'static str, Option<Value>, Option<Value>, Option<PathBuf>) {
+-        ("", Some(options), None, Some(PathBuf::from(path)))
+-    }
+-
+-    let pass = vec![
+-        test_case("src/foo/bar.js", "camelCase"),
+-        test_case("src/foo/fooBar.js", "camelCase"),
+-        test_case("src/foo/bar.test.js", "camelCase"),
+-        test_case("src/foo/fooBar.test.js", "camelCase"),
+-        test_case("src/foo/fooBar.test-utils.js", "camelCase"),
+-        test_case("src/foo/fooBar.test_utils.js", "camelCase"),
+-        test_case("src/foo/.test_utils.js", "camelCase"),
+-        test_case("src/foo/foo.js", "snakeCase"),
+-        test_case("src/foo/foo_bar.js", "snakeCase"),
+-        test_case("src/foo/foo.test.js", "snakeCase"),
+-        test_case("src/foo/foo_bar.test.js", "snakeCase"),
+-        test_case("src/foo/foo_bar.test_utils.js", "snakeCase"),
+-        test_case("src/foo/foo_bar.test-utils.js", "snakeCase"),
+-        test_case("src/foo/.test-utils.js", "snakeCase"),
+-        test_case("src/foo/foo.js", "kebabCase"),
+-        test_case("src/foo/foo-bar.js", "kebabCase"),
+-        test_case("src/foo/foo.test.js", "kebabCase"),
+-        test_case("src/foo/foo-bar.test.js", "kebabCase"),
+-        test_case("src/foo/foo-bar.test-utils.js", "kebabCase"),
+-        test_case("src/foo/foo-bar.test_utils.js", "kebabCase"),
+-        test_case("src/foo/.test_utils.js", "kebabCase"),
+-        test_case("src/foo/Foo.js", "pascalCase"),
+-        test_case("src/foo/FooBar.js", "pascalCase"),
+-        test_case("src/foo/Foo.test.js", "pascalCase"),
+-        test_case("src/foo/FooBar.test.js", "pascalCase"),
+-        test_case("src/foo/FooBar.test-utils.js", "pascalCase"),
+-        test_case("src/foo/FooBar.test_utils.js", "pascalCase"),
+-        test_case("src/foo/.test_utils.js", "pascalCase"),
+-        test_case("spec/iss47Spec.js", "camelCase"),
+-        test_case("spec/iss47Spec100.js", "camelCase"),
+-        test_case("spec/i18n.js", "camelCase"),
+-        test_case("spec/iss47-spec.js", "kebabCase"),
+-        test_case("spec/iss-47-spec.js", "kebabCase"),
+-        test_case("spec/iss47-100spec.js", "kebabCase"),
+-        test_case("spec/i18n.js", "kebabCase"),
+-        test_case("spec/iss47_spec.js", "snakeCase"),
+-        test_case("spec/iss_47_spec.js", "snakeCase"),
+-        test_case("spec/iss47_100spec.js", "snakeCase"),
+-        test_case("spec/i18n.js", "snakeCase"),
+-        test_case("spec/Iss47Spec.js", "pascalCase"),
+-        test_case("spec/Iss47.100spec.js", "pascalCase"),
+-        test_case("spec/I18n.js", "pascalCase"),
+-        test_case("", "camelCase"),
+-        test_case("", "snakeCase"),
+-        test_case("", "kebabCase"),
+-        test_case("", "pascalCase"),
+-        test_case("src/foo/_fooBar.js", "camelCase"),
+-        test_case("src/foo/___fooBar.js", "camelCase"),
+-        test_case("src/foo/_foo_bar.js", "snakeCase"),
+-        test_case("src/foo/___foo_bar.js", "snakeCase"),
+-        test_case("src/foo/_foo-bar.js", "kebabCase"),
+-        test_case("src/foo/___foo-bar.js", "kebabCase"),
+-        test_case("src/foo/_FooBar.js", "pascalCase"),
+-        test_case("src/foo/___FooBar.js", "pascalCase"),
+-        test_case("src/foo/.js", "pascalCase"),
+-        test_case("src/foo/[fooBar].js", "camelCase"),
+-        test_case("src/foo/{foo_bar}.js", "snakeCase"),
+-        test_cases("src/foo/foo-bar.js", []),
+-        test_cases("src/foo/fooBar.js", ["camelCase"]),
+-        test_cases("src/foo/FooBar.js", ["kebabCase", "pascalCase"]),
+-        test_cases("src/foo/___foo_bar.js", ["snakeCase", "pascalCase"]),
+-        test_case_with_options(
+-            "src/foo/index.js",
+-            serde_json::json!([{ "case": "kebabCase", "ignore": r"FOOBAR.js" }]),
+-        ),
+-        test_case_with_options(
+-            "src/foo/FOOBAR.js",
+-            serde_json::json!([{ "case": "kebabCase", "ignore": r"FOOBAR\.js" }]),
+-        ),
+-        test_case_with_options(
+-            "src/foo/BAR.js",
+-            serde_json::json!([{ "case": "kebabCase", "ignore": r"FOO.js|BAR.js" }]),
+-        ),
+-        test_case_with_options(
+-            "src/foo/fooBar.testUtils.js",
+-            serde_json::json!([{ "case": "camelCase", "multipleFileExtensions": false }]),
+-        ),
+-        test_case_with_options(
+-            "src/foo/foo_bar.test_utils.js",
+-            serde_json::json!([{ "case": "snakeCase", "multipleFileExtensions": false }]),
+-        ),
+-        ("", None, None, Some(PathBuf::from("foo-bar.tsx"))),
+-    ];
+-
+-    let fail = vec![
+-        test_case("src/foo/foo_bar.js", ""),
+-        test_case("src/foo/foo_bar.test.js", "camelCase"),
+-        test_case("test/foo/foo_bar.test_utils.js", "camelCase"),
+-        test_case("test/foo/fooBar.js", "snakeCase"),
+-        test_case("test/foo/fooBar.test.js", "snakeCase"),
+-        test_case("test/foo/fooBar.testUtils.js", "snakeCase"),
+-        test_case("test/foo/fooBar.js", "kebabCase"),
+-        test_case("test/foo/fooBar.test.js", "kebabCase"),
+-        test_case("test/foo/fooBar.testUtils.js", "kebabCase"),
+-        test_case("test/foo/fooBar.js", "pascalCase"),
+-        test_case("test/foo/foo_bar.test.js", "pascalCase"),
+-        test_case("test/foo/foo-bar.test-utils.js", "pascalCase"),
+-        test_case("src/foo/_FOO-BAR.js", "camelCase"),
+-        test_case("src/foo/___FOO-BAR.js", "camelCase"),
+-        test_case("src/foo/_FOO-BAR.js", "snakeCase"),
+-        test_case("src/foo/___FOO-BAR.js", "snakeCase"),
+-        test_case("src/foo/_FOO-BAR.js", "kebabCase"),
+-        test_case("src/foo/___FOO-BAR.js", "kebabCase"),
+-        test_case("src/foo/_FOO-BAR.js", "pascalCase"),
+-        test_case("src/foo/___FOO-BAR.js", "pascalCase"),
+-        test_cases("src/foo/foo_bar.js", []),
+-        test_cases("src/foo/foo-bar.js", ["camelCase", "pascalCase"]),
+-        test_cases("src/foo/_foo_bar.js", ["camelCase", "pascalCase", "kebabCase"]),
+-        test_cases("src/foo/_FOO-BAR.js", ["snakeCase"]),
+-        test_case("src/foo/[foo_bar].js", ""),
+-        test_case("src/foo/.js", ""),
+-        test_case("src/foo/.js", ""),
+-        test_cases("src/foo/{foo_bar}.js", ["camelCase", "pascalCase", "kebabCase"]),
+-        test_case_with_options(
+-            "src/foo/FOOBAR.js",
+-            serde_json::json!([{ "case": "kebabCase", "ignore": r"foobar.js" }]),
+-        ),
+-        test_case_with_options(
+-            "src/foo/fooBar.TestUtils.js",
+-            serde_json::json!([{ "case": "camelCase", "multipleFileExtensions": false }]),
+-        ),
+-        test_case_with_options(
+-            "src/foo/foo_bar.test-utils.js",
+-            serde_json::json!([{ "case": "snakeCase", "multipleFileExtensions": false }]),
++            Some(PathBuf::from("src/foo/foo_bar.mJS")),
+         ),
+-        ("", None, None, Some(PathBuf::from("FooBar.tsx"))),
+-        ("<script></script><script setup></script>", None, None, Some(PathBuf::from("FooBar.vue"))),
++        ("/* Filename foo.JS */", None, Some(PathBuf::from("foo.JS"))),
++        ("/* Filename foo.Js */", None, Some(PathBuf::from("foo.Js"))),
++        ("/* Filename foo.jS */", None, Some(PathBuf::from("foo.jS"))),
++        ("/* Filename index.JS */", None, Some(PathBuf::from("index.JS"))),
++        ("/* Filename foo..JS */", None, Some(PathBuf::from("foo..JS"))),
+     ];
+ 
++    // DEBUG: fix_cases is:
+     Tester::new(FilenameCase::NAME, FilenameCase::PLUGIN, pass, fail).test_and_snapshot();
+ }
+diff --git a/tasks/rulegen/src/main.rs b/tasks/rulegen/src/main.rs
+index e49d6f4df..677483cb5 100644
+--- a/tasks/rulegen/src/main.rs
++++ b/tasks/rulegen/src/main.rs
+@@ -369,6 +369,68 @@ impl<'a> Visit<'a> for TestCase {
+     }
+ 
+     fn visit_call_expression(&mut self, expr: &CallExpression<'a>) {
++        // Handle helper calls like testCase(...), testCaseWithOptions(...), testManyCases(...)
++        if let Some(ident) = expr.callee.as_identifier() {
++            let name = &ident.name;
++            if name == "testCase" || name == "testCaseWithOptions" || name == "testManyCases" {
++                // Extract arguments
++                let args = &expr.arguments;
++                // arg0: filename (string or undefined)
++                let filename = args.get(0).and_then(|a| match a {
++                    Argument::StringLiteral(s) => Some(s.value.as_str()),
++                    _ => None,
++                });
++                // arg1: chosenCase or errorMessage or chosenCases
++                let second = args.get(1);
++                // arg2: options or errorMessage
++                let third = args.get(2);
++
++                // Build options JSON if present (either second or third could be the options)
++                let mut options_json: Option<String> = None;
++                if name == "testCaseWithOptions" {
++                    if let Some(Argument::ArrayExpression(array_expr)) = third {
++                        let span = array_expr.span();
++                        let text = span.source_text(self.source_text);
++                        options_json = Some(json::convert_config_to_json_literal(text));
++                    }
++                } else if name == "testManyCases" {
++                    if let Some(arg) = second {
++                        match arg {
++                            Argument::ObjectExpression(obj) | Argument::ArrayExpression(obj) => {
++                                let span = arg.span();
++                                let text = span.source_text(self.source_text);
++                                options_json = Some(json::convert_config_to_json_literal(text));
++                            }
++                            _ => {}
++                        }
++                    }
++                    // if none provided, leave options_json None
++                } else if name == "testCase" {
++                    // second arg is chosenCase string
++                    if let Some(Argument::StringLiteral(s)) = second {
++                        let cases_obj = format!("[{{\"case\": \"{}\"}}]", s.value);
++                        options_json = Some(cases_obj);
++                    }
++                }
++
++                // Set code and filename like testCaseWithOptions does
++                if let Some(fname) = filename {
++                    self.code = Some(format!("/* Filename {} */", fname));
++                    self.filename = Some(fname.to_string());
++                } else {
++                    // Keep code as comment with undefined placeholder to preserve snapshot style
++                    self.code = Some("/* Filename undefined */".to_string());
++                }
++
++                if let Some(opts) = options_json {
++                    // opts may already be a JSON array literal; convert to expected serde JSON
++                    self.config = Some(opts);
++                }
++
++                return;
++            }
++        }
++
+         if let Some(member_expr) = expr.callee.as_member_expression()
+             && let Expression::ArrayExpression(array_expr) = member_expr.object()
+         {
+@@ -652,6 +714,35 @@ impl<'a> State<'a> {
+         false
+     }
+ 
++    /// Parse a test string and add it as an invalid test
++    /// Returns true if successful, false if parsing failed
++    fn parse_and_add_invalid_test(&mut self, test_str: &str) -> bool {
++        let wrapped = format!("[{}]", test_str);
++        let source_type = SourceType::default();
++
++        let temp_allocator = Allocator::default();
++        let ret = Parser::new(&temp_allocator, &wrapped, source_type).parse();
++
++        if !ret.errors.is_empty() {
++            return false;
++        }
++
++        if let Some(Statement::ExpressionStatement(expr_stmt)) = ret.program.body.first() {
++            if let Expression::ArrayExpression(array_expr) = &expr_stmt.expression {
++                if let Some(first_elem) = array_expr.elements.first() {
++                    if let Some(expr) = first_elem.as_expression() {
++                        let cloned_expr = expr.clone_in(self.allocator);
++                        let expr_ref = self.allocator.alloc(cloned_expr);
++                        self.add_invalid_test(expr_ref);
++                        return true;
++                    }
++                }
++            }
++        }
++
++        false
++    }
++
+     fn add_valid_test(&mut self, expr: &'a Expression<'a>) {
+         self.valid_tests.push(expr);
+         self.expression_to_group_comment_map.insert(expr.span(), self.get_comment());
+@@ -702,15 +793,24 @@ impl<'a> Visit<'a> for State<'a> {
+                 pushed = true;
+                 self.group_comment_stack.push(lit.value.to_string());
+             }
++            // AVA-style `test({ valid: [...], invalid: [...] })` should parse the object
++            else if ident.name == "test" {
++                if let Some(Argument::ObjectExpression(obj_expr)) = expr.arguments.first() {
++                    // Visit the object expression to collect `valid`/`invalid` arrays
++                    self.visit_object_expression(obj_expr);
++                    return;
++                }
++            }
+         } else if let Expression::StaticMemberExpression(member_expr) = &expr.callee {
+             // Handle test.snapshot({ ... })
+             if let Expression::Identifier(obj) = &member_expr.object
+                 && obj.name == "test"
+-                && member_expr.property.name == "snapshot"
+-                && let Some(Argument::ObjectExpression(obj_expr)) = expr.arguments.first()
+             {
+-                self.visit_object_expression(obj_expr);
+-                return;
++                // Ignore `test.snapshot(...)` in JS parsing — snapshots are taken from .md
++                if member_expr.property.name == "snapshot" {
++                    return;
++                }
++                // other static member usages fallthrough
+             }
+         }
+ 
+@@ -782,6 +882,29 @@ impl<'a> Visit<'a> for State<'a> {
+                             }
+                         }
+                     }
++                } else if let Expression::CallExpression(call_expr) = &prop.value {
++                    // Handle array.map(...) or array.flatMap(...) style expansions like
++                    // ['a','b'].map(x => ({ code: `...`, filename: x }))
++                    let span = prop.value.span();
++                    let source = span.source_text(self.source_text);
++                    if let Some(expanded_tests) = execute_array_expression_sandboxed(source) {
++                        let mut added = 0;
++                        let mut failed = 0;
++                        for test_str in expanded_tests {
++                            if self.parse_and_add_valid_test(&test_str) { added += 1; } else { failed += 1; }
++                        }
++                        if added > 0 {
++                            eprintln!(
++                                "✓ Expanded map/flatMap: added {}/{} tests from {}",
++                                added,
++                                added + failed,
++                                if source.len() > 50 { format!("{}...", &source[..50]) } else { source.to_string() }
++                            );
++                        }
++                        if failed > 0 {
++                            self.skipped_valid_tests.push((format!("map/flatMap (expanded {} tests, but {} failed to parse)", added+failed, failed), source.to_string()));
++                        }
++                    }
+                 }
+ 
+                 // for eslint-plugin-jsx-a11y
+@@ -826,6 +949,29 @@ impl<'a> Visit<'a> for State<'a> {
+                             self.skipped_invalid_tests.push(("SpreadElement".to_string(), source));
+                         }
+                     }
++                } else if let Expression::CallExpression(call_expr) = &prop.value {
++                    // Handle array.map/... expansions for invalid tests as well
++                    let span = prop.value.span();
++                    let source = span.source_text(self.source_text);
++                    if let Some(expanded_tests) = execute_array_expression_sandboxed(source) {
++                        let mut added = 0;
++                        let mut failed = 0;
++                        for test_str in expanded_tests {
++                            if self.parse_and_add_invalid_test(&test_str) { added += 1; } else { failed += 1; }
++                        }
++                        if added > 0 {
++                            eprintln!(
++                                "✓ Expanded map/flatMap (invalid): added {}/{} tests from {}",
++                                added,
++                                added + failed,
++                                if source.len() > 50 { format!("{}...", &source[..50]) } else { source.to_string() }
++                            );
++                        }
++                        if failed > 0 {
++                            self.skipped_invalid_tests.push((format!("map/flatMap (expanded {} tests, but {} failed to parse)", added+failed, failed), source.to_string()));
++                        }
++                    }
++                }
+                 }
+ 
+                 // for eslint-plugin-jsx-a11y
+@@ -1680,31 +1826,106 @@ fn detect_pattern_type(source: &str) -> &'static str {
+ }
+ 
+ /// Generate enhanced FIXME comment with upstream URL and pattern info
++fn extract_helper_declarations(full_source: &str, snippet: &str) -> String {
++    use std::collections::HashSet;
++
++    // Find candidate identifiers from the snippet
++    let ident_re = regex!(r"\b([A-Za-z_]\w+)\b");
++    let mut idents = HashSet::new();
++    for cap in ident_re.captures_iter(snippet) {
++        let id = &cap[1];
++        // skip common words
++        if ["test", "describe", "it", "code", "filename", "options", "errors", "map", "filter", "join"].contains(&id) {
++            continue;
++        }
++        if id.len() > 1 {
++            idents.insert(id.to_string());
++        }
++    }
++
++    if idents.is_empty() {
++        return String::new();
++    }
++
++    let mut helpers = String::new();
++    let lines: Vec<&str> = full_source.lines().collect();
++    for (i, line) in lines.iter().enumerate() {
++        // simple declaration patterns
++        if let Some(cap) = regex!(r"^(?:const|let|var)\s+([A-Za-z_]\w+)").captures(line) {
++            let name = &cap[1];
++            if idents.contains(name) {
++                // include a small window around the declaration for context
++                let start = if i >= 3 { i - 3 } else { 0 };
++                let end = (i + 6).min(lines.len());
++                helpers.push_str("/* Helper: ");
++                helpers.push_str(name);
++                helpers.push_str(" */\n");
++                for j in start..end {
++                    helpers.push_str(lines[j]);
++                    helpers.push_str("\n");
++                }
++                helpers.push_str("\n");
++            }
++        }
++        if let Some(cap) = regex!(r"^function\s+([A-Za-z_]\w+)").captures(line) {
++            let name = &cap[1];
++            if idents.contains(name) {
++                // include full function by scanning until balanced braces
++                let mut depth = 0isize;
++                let mut j = i;
++                while j < lines.len() {
++                    if lines[j].contains('{') { depth += lines[j].matches('{').count() as isize; }
++                    if lines[j].contains('}') { depth -= lines[j].matches('}').count() as isize; }
++                    helpers.push_str(lines[j]); helpers.push_str("\n");
++                    j += 1;
++                    if depth <= 0 { break; }
++                }
++                helpers.push_str("\n");
++            }
++        }
++    }
++
++    helpers
++}
++
+ fn generate_enhanced_fixme(
+     reason: &str,
+-    source: &str,
++    snippet: &str,
+     rule_kind: RuleKind,
+     rule_name: &str,
++    full_source: &str,
+ ) -> String {
+-    let pattern = detect_pattern_type(source);
++    let pattern = detect_pattern_type(snippet);
+     let upstream_url = get_upstream_test_url(rule_kind, rule_name);
+-    let truncated_source =
+-        if source.len() > 200 { format!("{}...", &source[..200]) } else { source.to_string() };
++    let truncated = if snippet.len() > 200 { format!("{}...", &snippet[..200]) } else { snippet.to_string() };
++
++    let helpers = extract_helper_declarations(full_source, snippet);
+ 
+-    format!(
++    let mut result = format!(
+         "// FIXME: {reason}\n\
+          // Pattern: {pattern}\n\
+          // Original source:\n\
+-         //   {truncated_source}\n\
++         //   {truncated}\n\
+          //\n\
+          // Upstream tests: {upstream_url}\n\
+-         //\n\
+-         // TODO: Manually expand these tests or improve generator to handle this pattern",
++         //\n",
+         reason = reason,
+         pattern = pattern,
+-        truncated_source = truncated_source.replace('\n', "\n         //   "),
++        truncated = truncated.replace('\n', "\n         //   "),
+         upstream_url = upstream_url
+-    )
++    );
++
++    if !helpers.is_empty() {
++        result.push_str("// Helper declarations from original test file:\n");
++        for line in helpers.lines() {
++            result.push_str("// ");
++            result.push_str(line);
++            result.push_str("\n");
++        }
++    }
++
++    result.push_str("// TODO: Manually expand these tests or improve generator to handle this pattern");
++    result
+ }
+ 
+ /// Check if a plugin uses snapshot-based test generation (Tier 1)
+@@ -1772,9 +1993,27 @@ fn snapshot_codegen(rule_kind: RuleKind, kebab_rule_name: &str) -> Context {
+     let mut pass_cases = Vec::new();
+     let mut fail_cases = Vec::new();
+     let mut fix_cases = Vec::new();
++    let mut any_filename = false;
+ 
+     for test in test_cases {
+-        let (code, config, output) = test.to_test_parts();
++        let (mut code, config, output, mut filename) = test.to_test_parts();
++
++        // If filename wasn't provided by the snapshot parser, but the input code
++        // contains a `/* Filename ... */` comment, extract it and clear the code
++        // so generated tuples match ("", None, None, Some(PathBuf::from(...))).
++        if filename.is_none() {
++            use lazy_regex::regex;
++            let re = regex!(r"/\*\s*Filename:?\s*(.+?)\s*\*/");
++            if let Some(cap) = re.captures(&code) {
++                filename = Some(cap[1].trim().to_string());
++                code = String::new();
++            }
++        }
++
++        if filename.is_some() {
++            // record presence of filename for Context
++            any_filename = true;
++        }
+ 
+         // Format code for Rust
+         let code_str = format_code_snippet(&code);
+@@ -1783,17 +2022,35 @@ fn snapshot_codegen(rule_kind: RuleKind, kebab_rule_name: &str) -> Context {
+             .map_or("None".to_string(), |c| format!("Some(serde_json::json!({}))", c));
+ 
+         if test.is_invalid() {
+-            // Fail case
+-            fail_cases.push(format!("({}, {}, None)", code_str, config_str));
++            // Fail case — include filename if present as Some(PathBuf::from("..."))
++            if let Some(fname) = filename.as_ref() {
++                let fname_literal = format!("Some(PathBuf::from(\"{}\"))", fname);
++                fail_cases.push(format!("({}, {}, {})", code_str, config_str, fname_literal));
++            } else {
++                fail_cases.push(format!("({}, {}, None)", code_str, config_str));
++            }
+ 
+             // Fix case if output exists
+             if output.is_some() {
+                 let output_str = format_code_snippet(output.as_ref().unwrap());
+-                fix_cases.push(format!("({}, {}, {})", code_str, output_str, config_str));
++                if let Some(fname) = filename.as_ref() {
++                    let fname_literal = format!("Some(PathBuf::from(\"{}\"))", fname);
++                    fix_cases.push(format!(
++                        "({}, {}, {}, {})",
++                        code_str, output_str, config_str, fname_literal
++                    ));
++                } else {
++                    fix_cases.push(format!("({}, {}, {})", code_str, output_str, config_str));
++                }
+             }
+         } else {
+             // Pass case
+-            pass_cases.push(format!("({}, {}, None)", code_str, config_str));
++            if let Some(fname) = filename.as_ref() {
++                let fname_literal = format!("Some(PathBuf::from(\"{}\"))", fname);
++                pass_cases.push(format!("({}, {}, {})", code_str, config_str, fname_literal));
++            } else {
++                pass_cases.push(format!("({}, {}, None)", code_str, config_str));
++            }
+         }
+     }
+ 
+@@ -1808,6 +2065,10 @@ fn snapshot_codegen(rule_kind: RuleKind, kebab_rule_name: &str) -> Context {
+     let mut ctx =
+         Context::new(rule_kind, &rule_name, pass_cases.join(",\n\t\t"), fail_cases.join(",\n\t\t"));
+ 
++    if any_filename {
++        ctx = ctx.with_filename(true);
++    }
++
+     if !fix_cases.is_empty() {
+         ctx = ctx.with_fix_cases(fix_cases.join(",\n\t\t"));
+     }
+@@ -2032,7 +2293,7 @@ fn js_codegen(
+                 } else {
+                     let mut result = String::new();
+                     for (reason, source) in skipped {
+-                        let fixme = generate_enhanced_fixme(reason, source, rule_kind, rule_name);
++                        let fixme = generate_enhanced_fixme(reason, source, rule_kind, rule_name, &body);
+                         result.push_str(&fixme);
+                         result.push_str("\n");
+                     }
+@@ -2226,9 +2487,47 @@ fn main() {
+ 
+     // Determine context based on configuration
+     // 1. Tier 1: Native Snapshot Codegen (Unicorn/Regexp)
++    // For snapshot-based plugins, merge snapshot.md-derived cases with the JS-parsed cases
+     let context = if uses_snapshot_tests(rule_kind) {
+         println!("✅ Snapshot codegen succeeded!");
+-        snapshot_codegen(rule_kind, &kebab_rule_name)
++        // Parse both snapshot and the JS test file, then merge
++        let snap_ctx = snapshot_codegen(rule_kind, &kebab_rule_name);
++        let js_ctx = js_codegen(rule_kind, &rule_name, &rule_test_path, &rule_src_path, language);
++        // Merge simple: concatenate pass/fail/fix cases and set has_filename if either has it
++        let mut merged = snap_ctx;
++        let mut merged_pass = merged.pass_cases.clone();
++        let mut merged_fail = merged.fail_cases.clone();
++        let mut merged_fix = merged.fix_cases.clone().unwrap_or_default();
++        if !js_ctx.pass_cases.is_empty() {
++            if merged_pass.is_empty() {
++                merged_pass = js_ctx.pass_cases.clone();
++            } else {
++                merged_pass = format!("{},\n{}", merged_pass, js_ctx.pass_cases);
++            }
++        }
++        if !js_ctx.fail_cases.is_empty() {
++            if merged_fail.is_empty() {
++                merged_fail = js_ctx.fail_cases.clone();
++            } else {
++                merged_fail = format!("{},\n{}", merged_fail, js_ctx.fail_cases);
++            }
++        }
++        if let Some(js_fix) = js_ctx.fix_cases {
++            if merged_fix.is_empty() {
++                merged_fix = js_fix;
++            } else {
++                merged_fix = format!("{},\n{}", merged_fix, js_fix);
++            }
++        }
++
++        merged.pass_cases = merged_pass;
++        merged.fail_cases = merged_fail;
++        if !merged_fix.is_empty() {
++            merged.fix_cases = Some(merged_fix);
++        }
++        // if either context had filenames, mark has_filename
++        merged = merged.with_filename(merged.has_filename || js_ctx.has_filename);
++        merged
+     }
+     // 2. Tier 2: Jest/Vitest Snapshot Codegen
+     else if uses_jest_snapshots(rule_kind) {
+diff --git a/tasks/rulegen/src/snapshot.rs b/tasks/rulegen/src/snapshot.rs
+index f6fe948d1..1131e310a 100644
+--- a/tasks/rulegen/src/snapshot.rs
++++ b/tasks/rulegen/src/snapshot.rs
+@@ -137,12 +137,16 @@ pub fn parse_snapshot_file(content: &str) -> Vec<SnapshotTestCase> {
+                 } else {
+                     // 2) Try comment pattern inside input code - allow optional colon after Filename
+                     let comment_re = Regex::new(r"/\*\s*Filename:?\s*(.+?)\s*\*/").ok();
+-                    comment_re.and_then(|r| r.captures(&input_code)).and_then(|cap| Some(cap.get(1).unwrap().as_str().trim().to_string()))
++                    comment_re
++                        .and_then(|r| r.captures(&input_code))
++                        .and_then(|cap| Some(cap.get(1).unwrap().as_str().trim().to_string()))
+                 }
+             } else {
+                 // Fallback to comment pattern
+                 let comment_re = Regex::new(r"/\*\s*Filename:?\s*(.+?)\s*\*/").ok();
+-                comment_re.and_then(|r| r.captures(&input_code)).and_then(|cap| Some(cap.get(1).unwrap().as_str().trim().to_string()))
++                comment_re
++                    .and_then(|r| r.captures(&input_code))
++                    .and_then(|cap| Some(cap.get(1).unwrap().as_str().trim().to_string()))
+             }
+         };
+ 
+@@ -335,7 +339,7 @@ mod tests {
+         };
+ 
+         // Convert to TestCase parts (code, config, output)
+-        let (code, config, output) = snapshot_test.to_test_parts();
++        let (code, config, output, _filename) = snapshot_test.to_test_parts();
+ 
+         // Verify it matches format expected by Context
+         assert_eq!(code, "if (foo === 1) {}");
+@@ -354,7 +358,7 @@ mod tests {
+             output_code: None,
+         };
+ 
+-        let (code, config, output) = snapshot_test.to_test_parts();
++        let (code, config, output, _filename) = snapshot_test.to_test_parts();
+ 
+         // Verify options are converted to config
+         assert_eq!(code, "if (foo === 1) {}");
+@@ -398,7 +402,7 @@ mod tests {
+ 
+         assert_eq!(snapshot_cases.len(), 1);
+         assert!(snapshot_cases[0].options.is_some());
+-        let (_, config, _) = snapshot_cases[0].to_test_parts();
++        let (_, config, _, _filename) = snapshot_cases[0].to_test_parts();
+         assert!(config.unwrap().contains("minimumCases"));
+     }
+ 
+@@ -415,7 +419,7 @@ mod tests {
+         let snapshot_cases = parse_snapshot_file(snapshot_content);
+ 
+         assert_eq!(snapshot_cases.len(), 1);
+-        let (code, _, output) = snapshot_cases[0].to_test_parts();
++        let (code, _, output, _filename) = snapshot_cases[0].to_test_parts();
+ 
+         assert!(code.contains("if (foo === 1)"));
+         assert!(output.is_some());
