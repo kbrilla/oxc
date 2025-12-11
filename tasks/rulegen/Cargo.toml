@@ -10,7 +10,7 @@ workspace = true
 
 [[bin]]
 name = "rulegen"
-test = false
+test = true
 doctest = false
 
 [dependencies]

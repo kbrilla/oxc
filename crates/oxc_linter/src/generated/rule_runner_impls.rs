@@ -380,11 +380,7 @@ impl RuleRunner for crate::rules::eslint::no_eq_null::NoEqNull {
 }
 
 impl RuleRunner for crate::rules::eslint::no_eval::NoEval {
-    const NODE_TYPES: Option<&AstTypesBitset> = Some(&AstTypesBitset::from_types(&[
-        AstType::CallExpression,
-        AstType::Program,
-        AstType::ThisExpression,
-    ]));
+    const NODE_TYPES: Option<&AstTypesBitset> = None;
     const RUN_FUNCTIONS: RuleRunFunctionsImplemented = RuleRunFunctionsImplemented::Run;
 }
 
@@ -432,6 +428,11 @@ impl RuleRunner for crate::rules::eslint::no_func_assign::NoFuncAssign {
 impl RuleRunner for crate::rules::eslint::no_global_assign::NoGlobalAssign {
     const NODE_TYPES: Option<&AstTypesBitset> = None;
     const RUN_FUNCTIONS: RuleRunFunctionsImplemented = RuleRunFunctionsImplemented::RunOnce;
+}
+
+impl RuleRunner for crate::rules::eslint::no_implied_eval::NoImpliedEval {
+    const NODE_TYPES: Option<&AstTypesBitset> = None;
+    const RUN_FUNCTIONS: RuleRunFunctionsImplemented = RuleRunFunctionsImplemented::Run;
 }
 
 impl RuleRunner for crate::rules::eslint::no_import_assign::NoImportAssign {
@@ -3050,8 +3051,7 @@ impl RuleRunner for crate::rules::unicorn::catch_error_name::CatchErrorName {
 }
 
 impl RuleRunner for crate::rules::unicorn::consistent_assert::ConsistentAssert {
-    const NODE_TYPES: Option<&AstTypesBitset> =
-        Some(&AstTypesBitset::from_types(&[AstType::ImportDeclaration]));
+    const NODE_TYPES: Option<&AstTypesBitset> = None;
     const RUN_FUNCTIONS: RuleRunFunctionsImplemented = RuleRunFunctionsImplemented::Run;
 }
 

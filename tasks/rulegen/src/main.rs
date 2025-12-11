@@ -100,6 +100,13 @@ struct TestCase {
     settings: Option<String>,
     filename: Option<String>,
     language_options: Option<String>,
+    /// Translated globals config (e.g., from globals.browser to env config)
+    globals_config: Option<String>,
+    /// Raw string for checking compatibility
+    parser_options_raw: Option<String>,
+    language_options_raw: Option<String>,
+    /// Reason to comment out this test case (e.g. unsupported config combination)
+    ignore_reason: Option<String>,
 }
 
 impl TestCase {
@@ -113,6 +120,10 @@ impl TestCase {
             group_comment: None,
             filename: None,
             language_options: None,
+            globals_config: None,
+            parser_options_raw: None,
+            language_options_raw: None,
+            ignore_reason: None,
         };
         test_case.visit_expression(arg);
         test_case
@@ -128,7 +139,13 @@ impl TestCase {
             .as_ref()
             .map(|code| {
                 let code_str = format_code_snippet(code);
-                let config = self.config.as_ref().map_or_else(
+                // Use globals_config if available and no explicit config
+                let effective_config = if self.config.is_some() {
+                    self.config.clone()
+                } else {
+                    self.globals_config.clone()
+                };
+                let config = effective_config.as_ref().map_or_else(
                     || "None".to_string(),
                     |config| format!("Some(serde_json::json!({config}))"),
                 );
@@ -149,17 +166,73 @@ impl TestCase {
                 } else {
                     code_str
                 };
-                if let Some(language_options) = &self.language_options {
-                    format!("{code_str}, // {language_options}")
-                } else {
-                    code_str
+                // Only add comment for language_options that couldn't be translated
+                if self.globals_config.is_none() {
+                    if let Some(language_options) = &self.language_options {
+                        return format!("{code_str}, // {language_options}");
+                    }
                 }
+                code_str
             })
             .unwrap_or_default()
     }
 
     fn group_comment(&self) -> Option<&str> {
         self.group_comment.as_deref()
+    }
+
+    /// Returns `Some(reason)` if the test code contains ESLint inline configuration comments
+    /// that are not supported by oxlint, specifically `/*global*/` and `/*export*/`.
+    /// Note: oxlint DOES support eslint-disable comments, so those are not commented out.
+    fn should_comment_out(&self) -> Option<&str> {
+        if let Some(reason) = &self.ignore_reason {
+            return Some(reason);
+        }
+
+        // If explicit filename exists, verify it doesn't conflict with config options
+        if let Some(filename) = &self.filename {
+            if let Some(raw) = &self.parser_options_raw {
+                if let Err(reason) = json::check_filename_compatibility(filename, raw) {
+                    return Some(reason);
+                }
+            }
+            if let Some(raw) = &self.language_options_raw {
+                if let Err(reason) = json::check_filename_compatibility(filename, raw) {
+                    return Some(reason);
+                }
+            }
+        }
+
+        if let Some(raw) = &self.parser_options_raw {
+            if raw.contains("\"ecmaVersion\": 3") || raw.contains("ecmaVersion: 3") {
+                if let Some(code) = &self.code {
+                    if code.contains("'use strict'") || code.contains("\"use strict\"") {
+                        return Some(
+                            "oxlint does not support ES3; in ES3, \"use strict\" directives do not apply",
+                        );
+                    }
+                }
+            }
+        }
+
+        if let Some(code) = &self.code {
+            // ESLint inline configuration comments for defining globals/exports are not supported
+            if code.contains("/*global") {
+                return Some("oxlint does not support /*global*/ comments");
+            }
+            if code.contains("/*export") {
+                return Some("oxlint does not support /*export*/ comments");
+            }
+            if code.contains("/*eslint-env") {
+                return Some("oxlint does not support /*eslint-env*/ comments");
+            }
+        }
+        if let Some(config) = &self.config {
+            if config.contains("globalReturn") {
+                return Some("oxlint does not support globalReturn");
+            }
+        }
+        None
     }
 
     fn output(&self) -> Option<String> {
@@ -320,11 +393,51 @@ impl<'a> Visit<'a> for TestCase {
                         let filename = filename.trim_matches('"').trim_matches('\'');
                         self.filename = Some(filename.to_string());
                     }
+                    PropertyKey::StaticIdentifier(ident) if ident.name == "parserOptions" => {
+                        let span = prop.value.span();
+                        let parser_options_raw = span.source_text(&self.source_text);
+                        self.parser_options_raw = Some(parser_options_raw.to_string());
+
+                        // Check for sourceType and set appropriate filename
+                        match json::get_filename_from_config(parser_options_raw) {
+                            Ok(Some(filename)) => {
+                                if self.filename.is_none() {
+                                    self.filename = Some(filename.to_string());
+                                }
+                            }
+                            Err(reason) => {
+                                self.ignore_reason = Some(reason.to_string());
+                            }
+                            _ => {}
+                        }
+                    }
                     PropertyKey::StaticIdentifier(ident) if ident.name == "languageOptions" => {
                         let span = prop.value.span();
-                        let language_options = span.source_text(&self.source_text);
+                        let language_options_raw = span.source_text(&self.source_text);
+
+                        self.language_options_raw = Some(language_options_raw.to_string());
+                        // Try to translate globals to oxlint config format
+                        if let Some(globals_config) =
+                            json::translate_globals_to_oxlint_config(language_options_raw)
+                        {
+                            self.globals_config = Some(globals_config);
+                        }
+
+                        // Check for sourceType and set appropriate filename
+                        match json::get_filename_from_config(language_options_raw) {
+                            Ok(Some(filename)) => {
+                                if self.filename.is_none() {
+                                    self.filename = Some(filename.to_string());
+                                }
+                            }
+                            Err(reason) => {
+                                self.ignore_reason = Some(reason.to_string());
+                            }
+                            _ => {}
+                        }
+
                         let language_options =
-                            json::convert_config_to_json_literal(language_options);
+                            json::convert_config_to_json_literal(language_options_raw);
                         self.language_options = Some(language_options);
                     }
                     _ => {}
@@ -1458,8 +1571,12 @@ fn main() {
                 fail_cases.len()
             );
 
-            let pass_has_config = pass_cases.iter().any(|case| case.config.is_some());
-            let fail_has_config = fail_cases.iter().any(|case| case.config.is_some());
+            let pass_has_config = pass_cases
+                .iter()
+                .any(|case| case.config.is_some() || case.globals_config.is_some());
+            let fail_has_config = fail_cases
+                .iter()
+                .any(|case| case.config.is_some() || case.globals_config.is_some());
             let has_config = pass_has_config || fail_has_config;
 
             let pass_has_settings = pass_cases.iter().any(|case| case.settings.is_some());
@@ -1489,6 +1606,11 @@ fn main() {
                             &last_comment,
                             case.code(has_config, has_settings, has_filename)
                         );
+                    }
+
+                    // Comment out tests with ESLint inline config comments not supported by oxlint
+                    if let Some(reason) = case.should_comment_out() {
+                        code = format!("// {reason}: {code}");
                     }
 
                     if let Some(output) = case.output() {
